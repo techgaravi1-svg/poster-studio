@@ -18527,8 +18527,8 @@ var require_escape_html = __commonJS({
   "../../node_modules/.pnpm/escape-html@1.0.3/node_modules/escape-html/index.js"(exports2, module2) {
     "use strict";
     var matchHtmlRegExp = /["'&<>]/;
-    module2.exports = escapeHtml;
-    function escapeHtml(string) {
+    module2.exports = escapeHtml2;
+    function escapeHtml2(string) {
       var str = "" + string;
       var match = matchHtmlRegExp.exec(str);
       if (!match) {
@@ -18659,13 +18659,13 @@ var require_finalhandler = __commonJS({
     "use strict";
     var debug = require_src()("finalhandler");
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var onFinished = require_on_finished();
     var parseUrl = require_parseurl();
     var statuses = require_statuses();
     var isFinished = onFinished.isFinished;
     function createHtmlDocument(message) {
-      var body = escapeHtml(message).replaceAll("\n", "<br>").replaceAll("  ", " &nbsp;");
+      var body = escapeHtml2(message).replaceAll("\n", "<br>").replaceAll("  ", " &nbsp;");
       return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>' + body + "</pre>\n</body>\n</html>\n";
     }
     module2.exports = finalhandler;
@@ -18983,14 +18983,14 @@ var require_etag = __commonJS({
   "../../node_modules/.pnpm/etag@1.8.1/node_modules/etag/index.js"(exports2, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto7 = require("crypto");
+    var crypto8 = require("crypto");
     var Stats = require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash = crypto7.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash = crypto8.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash + '"';
     }
@@ -20713,27 +20713,27 @@ var require_router = __commonJS({
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module2.exports = Router12;
+    module2.exports = Router14;
     module2.exports.Route = Route;
-    function Router12(options) {
-      if (!(this instanceof Router12)) {
-        return new Router12(options);
+    function Router14(options) {
+      if (!(this instanceof Router14)) {
+        return new Router14(options);
       }
       const opts = options || {};
-      function router12(req, res, next) {
-        router12.handle(req, res, next);
+      function router14(req, res, next) {
+        router14.handle(req, res, next);
       }
-      Object.setPrototypeOf(router12, this);
-      router12.caseSensitive = opts.caseSensitive;
-      router12.mergeParams = opts.mergeParams;
-      router12.params = {};
-      router12.strict = opts.strict;
-      router12.stack = [];
-      return router12;
+      Object.setPrototypeOf(router14, this);
+      router14.caseSensitive = opts.caseSensitive;
+      router14.mergeParams = opts.mergeParams;
+      router14.params = {};
+      router14.strict = opts.strict;
+      router14.stack = [];
+      return router14;
     }
-    Router12.prototype = function() {
+    Router14.prototype = function() {
     };
-    Router12.prototype.param = function param(name, fn) {
+    Router14.prototype.param = function param(name, fn) {
       if (!name) {
         throw new TypeError("argument name is required");
       }
@@ -20753,7 +20753,7 @@ var require_router = __commonJS({
       params.push(fn);
       return this;
     };
-    Router12.prototype.handle = function handle(req, res, callback) {
+    Router14.prototype.handle = function handle(req, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
@@ -20880,7 +20880,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router12.prototype.use = function use(handler) {
+    Router14.prototype.use = function use(handler) {
       let offset = 0;
       let path = "/";
       if (typeof handler !== "function") {
@@ -20913,7 +20913,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router12.prototype.route = function route(path) {
+    Router14.prototype.route = function route(path) {
       const route2 = new Route(path);
       const layer = new Layer(path, {
         sensitive: this.caseSensitive,
@@ -20928,7 +20928,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router12.prototype[method] = function(path) {
+      Router14.prototype[method] = function(path) {
         const route = this.route(path);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -21111,13 +21111,13 @@ var require_application = __commonJS({
     var compileTrust = require_utils3().compileTrust;
     var resolve = require("node:path").resolve;
     var once = require_once();
-    var Router12 = require_router();
+    var Router14 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports2 = module2.exports = {};
     var trustProxyDefaultSymbol = "@@symbol:trust_proxy_default";
     app2.init = function init() {
-      var router12 = null;
+      var router14 = null;
       this.cache = /* @__PURE__ */ Object.create(null);
       this.engines = /* @__PURE__ */ Object.create(null);
       this.settings = /* @__PURE__ */ Object.create(null);
@@ -21126,13 +21126,13 @@ var require_application = __commonJS({
         configurable: true,
         enumerable: true,
         get: function getrouter() {
-          if (router12 === null) {
-            router12 = new Router12({
+          if (router14 === null) {
+            router14 = new Router14({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
           }
-          return router12;
+          return router14;
         }
       });
     };
@@ -21203,15 +21203,15 @@ var require_application = __commonJS({
       if (fns.length === 0) {
         throw new TypeError("app.use() requires a middleware function");
       }
-      var router12 = this.router;
+      var router14 = this.router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router12.use(path, fn2);
+          return router14.use(path, fn2);
         }
         debug(".use app under %s", path);
         fn2.mountpath = path;
         fn2.parent = this;
-        router12.use(path, function mounted_app(req, res, next) {
+        router14.use(path, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             Object.setPrototypeOf(req, orig.request);
@@ -22401,17 +22401,17 @@ var require_content_disposition = __commonJS({
 // ../../node_modules/.pnpm/cookie-signature@1.2.2/node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "../../node_modules/.pnpm/cookie-signature@1.2.2/node_modules/cookie-signature/index.js"(exports2) {
-    var crypto7 = require("crypto");
+    var crypto8 = require("crypto");
     exports2.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto7.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto8.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(input, secret) {
       if ("string" != typeof input) throw new TypeError("Signed cookie string must be provided.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
       var tentativeValue = input.slice(0, input.lastIndexOf(".")), expectedInput = exports2.sign(tentativeValue, secret), expectedBuffer = Buffer.from(expectedInput), inputBuffer = Buffer.from(input);
-      return expectedBuffer.length === inputBuffer.length && crypto7.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
+      return expectedBuffer.length === inputBuffer.length && crypto8.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
     };
   }
 });
@@ -22421,7 +22421,7 @@ var require_cookie = __commonJS({
   "../../node_modules/.pnpm/cookie@0.7.2/node_modules/cookie/index.js"(exports2) {
     "use strict";
     exports2.parse = parse;
-    exports2.serialize = serialize2;
+    exports2.serialize = serialize3;
     var __toString = Object.prototype.toString;
     var __hasOwnProperty = Object.prototype.hasOwnProperty;
     var cookieNameRegExp = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
@@ -22480,7 +22480,7 @@ var require_cookie = __commonJS({
       }
       return min;
     }
-    function serialize2(name, val, opt) {
+    function serialize3(name, val, opt) {
       var enc = opt && opt.encode || encodeURIComponent;
       if (typeof enc !== "function") {
         throw new TypeError("option encode is invalid");
@@ -22589,7 +22589,7 @@ var require_send = __commonJS({
     var createError = require_http_errors();
     var debug = require_src()("send");
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
     var fs = require("fs");
@@ -22642,7 +22642,7 @@ var require_send = __commonJS({
       }
       var res = this.res;
       var msg = statuses.message[status] || String(status);
-      var doc = createHtmlDocument("Error", escapeHtml(msg));
+      var doc = createHtmlDocument("Error", escapeHtml2(msg));
       clearHeaders(res);
       if (err && err.headers) {
         setHeaders(res, err.headers);
@@ -22742,7 +22742,7 @@ var require_send = __commonJS({
         return;
       }
       var loc = encodeUrl(collapseLeadingSlashes(this.path + "/"));
-      var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml(loc));
+      var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml2(loc));
       res.statusCode = 301;
       res.setHeader("Content-Type", "text/html; charset=UTF-8");
       res.setHeader("Content-Length", Buffer.byteLength(doc));
@@ -23146,7 +23146,7 @@ var require_response = __commonJS({
     var createError = require_http_errors();
     var deprecate = require_depd()("express");
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var http = require("node:http");
     var onFinished = require_on_finished();
     var mime = require_mime_types();
@@ -23485,7 +23485,7 @@ var require_response = __commonJS({
           body = statuses.message[status] + ". Redirecting to " + address;
         },
         html: function() {
-          var u = escapeHtml(address);
+          var u = escapeHtml2(address);
           body = "<p>" + statuses.message[status] + ". Redirecting to " + u + "</p>";
         },
         default: function() {
@@ -23613,7 +23613,7 @@ var require_serve_static = __commonJS({
   "../../node_modules/.pnpm/serve-static@2.2.1/node_modules/serve-static/index.js"(exports2, module2) {
     "use strict";
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var parseUrl = require_parseurl();
     var resolve = require("path").resolve;
     var send = require_send();
@@ -23699,7 +23699,7 @@ var require_serve_static = __commonJS({
         originalUrl.path = null;
         originalUrl.pathname = collapseLeadingSlashes(originalUrl.pathname + "/");
         var loc = encodeUrl(url.format(originalUrl));
-        var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml(loc));
+        var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml2(loc));
         res.statusCode = 301;
         res.setHeader("Content-Type", "text/html; charset=UTF-8");
         res.setHeader("Content-Length", Buffer.byteLength(doc));
@@ -23720,7 +23720,7 @@ var require_express = __commonJS({
     var EventEmitter = require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router12 = require_router();
+    var Router14 = require_router();
     var req = require_request();
     var res = require_response();
     exports2 = module2.exports = createApplication;
@@ -23742,8 +23742,8 @@ var require_express = __commonJS({
     exports2.application = proto;
     exports2.request = req;
     exports2.response = res;
-    exports2.Route = Router12.Route;
-    exports2.Router = Router12;
+    exports2.Route = Router14.Route;
+    exports2.Router = Router14;
     exports2.json = bodyParser.json;
     exports2.raw = bodyParser.raw;
     exports2.static = require_serve_static();
@@ -24833,7 +24833,7 @@ var require_redact = __commonJS({
       const {
         paths = [],
         censor = "[REDACTED]",
-        serialize: serialize2 = JSON.stringify,
+        serialize: serialize3 = JSON.stringify,
         strict = true,
         remove = false
       } = options;
@@ -24842,10 +24842,10 @@ var require_redact = __commonJS({
       return function redact(obj) {
         if (strict && (obj === null || typeof obj !== "object")) {
           if (obj === null || obj === void 0) {
-            return serialize2 ? serialize2(obj) : obj;
+            return serialize3 ? serialize3(obj) : obj;
           }
           if (typeof obj !== "object") {
-            return serialize2 ? serialize2(obj) : obj;
+            return serialize3 ? serialize3(obj) : obj;
           }
         }
         const cloned = selectiveClone(obj, pathStructure);
@@ -24855,14 +24855,14 @@ var require_redact = __commonJS({
           actualCensor = censor;
         }
         redactPaths(cloned, paths, actualCensor, remove);
-        if (serialize2 === false) {
+        if (serialize3 === false) {
           cloned.restore = function() {
             return deepClone(original);
           };
           return cloned;
         }
-        if (typeof serialize2 === "function") {
-          return serialize2(cloned);
+        if (typeof serialize3 === "function") {
+          return serialize3(cloned);
         }
         return JSON.stringify(cloned);
       };
@@ -24951,7 +24951,7 @@ var require_redaction = __commonJS({
     var rx = /[^.[\]]+|\[([^[\]]*?)\]/g;
     var CENSOR = "[Redacted]";
     var strict = false;
-    function redaction(opts, serialize2) {
+    function redaction(opts, serialize3) {
       const { paths, censor, remove } = handle(opts);
       const shape = paths.reduce((o, str) => {
         rx.lastIndex = 0;
@@ -24985,10 +24985,10 @@ var require_redaction = __commonJS({
         return o;
       }, {});
       const result = {
-        [redactFmtSym]: Redact({ paths, censor, serialize: serialize2, strict, remove })
+        [redactFmtSym]: Redact({ paths, censor, serialize: serialize3, strict, remove })
       };
       const topCensor = (...args) => {
-        return typeof censor === "function" ? serialize2(censor(...args)) : serialize2(censor);
+        return typeof censor === "function" ? serialize3(censor(...args)) : serialize3(censor);
       };
       return [...Object.keys(shape), ...Object.getOwnPropertySymbols(shape)].reduce((o, k) => {
         if (shape[k] === null) {
@@ -25000,7 +25000,7 @@ var require_redaction = __commonJS({
           o[k] = Redact({
             paths: shape[k],
             censor: wrappedCensor,
-            serialize: serialize2,
+            serialize: serialize3,
             strict,
             remove
           });
@@ -28599,12 +28599,12 @@ __export(serverless_exports, {
 module.exports = __toCommonJS(serverless_exports);
 
 // src/app.ts
-var import_express12 = __toESM(require_express2(), 1);
+var import_express14 = __toESM(require_express2(), 1);
 var import_cors = __toESM(require_lib3(), 1);
 var import_pino_http = __toESM(require_logger(), 1);
 
 // src/routes/index.ts
-var import_express11 = __toESM(require_express2(), 1);
+var import_express13 = __toESM(require_express2(), 1);
 
 // src/routes/health.ts
 var import_express = __toESM(require_express2(), 1);
@@ -33825,6 +33825,7 @@ router6.get("/products/:slug", async (req, res) => {
 router6.get("/stores/:storeSlug", async (req, res) => {
   try {
     const storeSlug = String(req.params.storeSlug).slice(0, 120);
+    const summaryOnly = req.query.summary === "1";
     const seller = await prisma.seller.findFirst({
       where: { storeSlug, status: "APPROVED" },
       select: { id: true, businessName: true, storeSlug: true, description: true, city: true, state: true, categories: true, approvedAt: true }
@@ -33836,9 +33837,14 @@ router6.get("/stores/:storeSlug", async (req, res) => {
       take: 500,
       include: { seller: PUBLIC_SELLER_SELECT }
     });
+    let logoUrl = null;
+    try {
+      logoUrl = (await prisma.sellerProfile.findUnique({ where: { sellerId: seller.id } }))?.logoUrl ?? null;
+    } catch {
+    }
     const { id: _id, ...publicSeller } = seller;
     res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
-    return res.json({ success: true, store: publicSeller, products });
+    return res.json({ success: true, store: { ...publicSeller, logoUrl, productCount: products.length }, products: summaryOnly ? [] : products });
   } catch (error) {
     return res.status(500).json({ success: false, error: "Failed to fetch store" });
   }
@@ -34457,6 +34463,7 @@ router7.delete("/admin/products/:id", requireAdminAuth, async (req, res) => {
     });
     if (existing) {
       await prisma.product.delete({ where: { id: existing.id } });
+      await prisma.productDetail.deleteMany({ where: { productId: existing.id } }).catch(() => void 0);
     }
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     return res.json({ success: true, message: "Product deleted from database" });
@@ -34596,11 +34603,11 @@ router7.delete("/admin/subscribers/:id", requireAdminAuth, async (req, res) => {
 var admin_default = router7;
 
 // src/routes/admin-sellers.ts
-var import_node_crypto6 = __toESM(require("node:crypto"), 1);
+var import_node_crypto7 = __toESM(require("node:crypto"), 1);
 var import_express9 = __toESM(require_express2(), 1);
 
 // src/routes/seller.ts
-var import_node_crypto5 = __toESM(require("node:crypto"), 1);
+var import_node_crypto6 = __toESM(require("node:crypto"), 1);
 var import_express8 = __toESM(require_express2(), 1);
 
 // src/lib/marketplace.ts
@@ -34641,7 +34648,73 @@ function sellerEarnings(price, quantity, commissionRate) {
   return { gross, commission, net: round2(gross - commission), rate };
 }
 
+// src/lib/seller-documents.ts
+var import_node_crypto5 = __toESM(require("node:crypto"), 1);
+var DOCUMENT_KINDS = ["GST_CERTIFICATE", "PAN_CARD", "OTHER"];
+var MAX_DOCUMENT_BYTES = Math.floor(2.5 * 1024 * 1024);
+var MAX_DOCUMENTS_PER_OWNER = 8;
+var ALLOWED = {
+  "application/pdf": (b) => b.subarray(0, 5).toString("latin1") === "%PDF-",
+  "image/jpeg": (b) => b[0] === 255 && b[1] === 216 && b[2] === 255,
+  "image/png": (b) => b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+  "image/webp": (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP"
+};
+function parseDocumentUpload(dataUrl, fileName) {
+  if (typeof dataUrl !== "string") return { error: "Choose a file to upload." };
+  const match = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl.slice(0, 8 * 1024 * 1024));
+  if (!match) return { error: "Upload a PDF, JPG, PNG or WEBP file." };
+  const mimeType = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+  const check = ALLOWED[mimeType];
+  if (!check) return { error: "Only PDF, JPG, PNG or WEBP files are accepted." };
+  const data = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
+  if (data.length === 0) return { error: "That file is empty." };
+  if (data.length > MAX_DOCUMENT_BYTES) return { error: "Each file must be under 2.5MB. Please upload a smaller scan or photo." };
+  if (!check(data)) return { error: "That file does not look like a valid PDF or image." };
+  const ext = mimeType === "application/pdf" ? "pdf" : mimeType.split("/")[1].replace("jpeg", "jpg");
+  const base = String(fileName || "document").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[^\w .-]+/g, "").trim().slice(0, 80) || "document";
+  return { mimeType, data, fileName: `${base}.${ext}` };
+}
+var serializeDocument = (d) => ({
+  id: d.id,
+  kind: d.kind,
+  fileName: d.fileName,
+  mimeType: d.mimeType,
+  size: d.size,
+  uploadedBy: d.uploadedBy,
+  createdAt: d.createdAt
+});
+function newSecretToken() {
+  const token = import_node_crypto5.default.randomBytes(32).toString("base64url");
+  return { token, hash: hashSecretToken(token) };
+}
+function hashSecretToken(token) {
+  return import_node_crypto5.default.createHash("sha256").update(String(token)).digest("hex");
+}
+function publicSiteUrl(req) {
+  const configured = (process.env.PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
+  if (/^https?:\/\/[^\s/]+$/i.test(configured)) return configured;
+  const origin = String(req.get("origin") || "").trim().replace(/\/+$/, "");
+  if (/^https:\/\/[^\s/]+$/i.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return origin;
+  return "https://dungeons.in";
+}
+var SETUP_LINK_HOURS = 72;
+
 // src/routes/seller.ts
+function categoryNotAllowed(seller, category) {
+  if (seller.categories.includes(category)) return null;
+  return seller.categories.length === 0 ? "No categories are assigned to your store yet. Please contact DUNGEONS." : "You are not allowed to sell in this category. Choose one of the categories assigned to your store.";
+}
+async function readSellerLogo(sellerId) {
+  try {
+    return (await prisma.sellerProfile.findUnique({ where: { sellerId } }))?.logoUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+var SetupPasswordSchema = external_exports.object({
+  token: external_exports.string().min(20).max(200),
+  password: external_exports.string().min(8, "Password must be at least 8 characters").max(128)
+});
 var router8 = (0, import_express8.Router)();
 var PHONE_RE = /^[6-9]\d{9}$/;
 var PINCODE_RE = /^[1-9]\d{5}$/;
@@ -34678,13 +34751,11 @@ var ProfileUpdateSchema = external_exports.object({
   businessName: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().min(2).max(100).optional()),
   phone: external_exports.preprocess(emptyToUndefined, external_exports.string().transform(normalizePhone).refine((v) => PHONE_RE.test(v), "Enter a valid 10-digit mobile number").optional()),
   description: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().max(1e3).optional()),
-  categories: external_exports.array(categoryEnum).max(SELLABLE_CATEGORY_SLUGS.length).optional(),
+  // categories, GSTIN and PAN are managed by the admin only (not accepted here)
   addressLine: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().min(5).max(300).optional()),
   city: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().min(2).max(100).optional()),
   state: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().min(2).max(100).optional()),
   pincode: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().refine((v) => PINCODE_RE.test(v), "Enter a valid 6-digit PIN code").optional()),
-  gstin: external_exports.preprocess(emptyToUndefined, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => GSTIN_RE.test(v), "Invalid GSTIN").optional()),
-  pan: external_exports.preprocess(emptyToUndefined, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => PAN_RE.test(v), "Invalid PAN").optional()),
   bankAccountName: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().min(2).max(100).optional()),
   bankAccountNumber: external_exports.preprocess(emptyToUndefined, external_exports.string().trim().regex(/^\d{9,18}$/, "Account number must be 9-18 digits").optional()),
   bankIfsc: external_exports.preprocess(emptyToUndefined, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => IFSC_RE.test(v), "Invalid IFSC code").optional()),
@@ -34741,11 +34812,11 @@ async function loadSeller(req, res, opts = {}) {
 async function uniqueStoreSlug(base) {
   const root = slugify(base) || "store";
   for (let i = 0; i < 5; i++) {
-    const candidate = i === 0 ? root : `${root}-${import_node_crypto5.default.randomBytes(2).toString("hex")}`;
+    const candidate = i === 0 ? root : `${root}-${import_node_crypto6.default.randomBytes(2).toString("hex")}`;
     const taken = await prisma.seller.findUnique({ where: { storeSlug: candidate }, select: { id: true } });
     if (!taken) return candidate;
   }
-  return `${root}-${import_node_crypto5.default.randomBytes(4).toString("hex")}`;
+  return `${root}-${import_node_crypto6.default.randomBytes(4).toString("hex")}`;
 }
 function notConfigured(res) {
   return res.status(503).json({ success: false, error: "Seller accounts are not available right now. Please try again later." });
@@ -34755,13 +34826,48 @@ setInterval(() => {
   const now = Date.now();
   for (const [k, v] of failedLogins) if (v.until < now) failedLogins.delete(k);
 }, 15 * 60 * 1e3).unref?.();
-var DUMMY_HASH = hashPassword(import_node_crypto5.default.randomBytes(16).toString("hex"));
+var DUMMY_HASH = hashPassword(import_node_crypto6.default.randomBytes(16).toString("hex"));
 router8.post("/seller/register", (_req, res) => {
   return res.status(403).json({
     success: false,
     error: 'Seller accounts are created by the DUNGEONS team. Please use "Partner With Us" to send your details.',
     code: "SELLER_SIGNUP_CLOSED"
   });
+});
+router8.get("/seller/setup/:token", rateLimiter({ windowMs: 60 * 1e3, maxRequests: 20 }), async (req, res) => {
+  try {
+    const record = await prisma.sellerSetupToken.findUnique({ where: { tokenHash: hashSecretToken(String(req.params.token)) } });
+    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+      return res.status(410).json({ success: false, error: "This link has expired or was already used. Ask DUNGEONS for a new one." });
+    }
+    const seller = await prisma.seller.findUnique({ where: { id: record.sellerId }, select: { email: true, businessName: true } });
+    if (!seller) return res.status(410).json({ success: false, error: "This link is no longer valid." });
+    return res.json({ success: true, email: seller.email, businessName: seller.businessName });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: "Could not check this link." });
+  }
+});
+router8.post("/seller/setup", rateLimiter({ windowMs: 60 * 1e3, maxRequests: 10 }), async (req, res) => {
+  if (!sellerAuthConfigured()) return notConfigured(res);
+  const parsed = SetupPasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+  try {
+    const tokenHash = hashSecretToken(parsed.data.token);
+    const record = await prisma.sellerSetupToken.findUnique({ where: { tokenHash } });
+    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+      return res.status(410).json({ success: false, error: "This link has expired or was already used. Ask DUNGEONS for a new one." });
+    }
+    const claimed = await prisma.sellerSetupToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: /* @__PURE__ */ new Date() } });
+    if (claimed.count === 0) return res.status(410).json({ success: false, error: "This link was already used." });
+    const seller = await prisma.seller.update({ where: { id: record.sellerId }, data: { passwordHash: hashPassword(parsed.data.password) } });
+    await prisma.auditLog.create({
+      data: { action: "SELLER_PASSWORD_SET_VIA_LINK", entity: "Seller", entityId: seller.id, details: {}, ipAddress: clientIp(req) }
+    });
+    return res.json({ success: true, token: createSellerToken(seller.id, seller.email), seller: { ...serializeSeller(seller), logoUrl: await readSellerLogo(seller.id) } });
+  } catch (error) {
+    logger.error({ err: error }, "seller setup failed");
+    return res.status(500).json({ success: false, error: "Could not set your password. Please try again." });
+  }
 });
 router8.post("/seller/login", rateLimiter({ windowMs: 60 * 1e3, maxRequests: 10 }), async (req, res) => {
   if (!sellerAuthConfigured()) return notConfigured(res);
@@ -34794,7 +34900,7 @@ router8.get("/seller/me", requireSellerAuth, async (req, res) => {
   try {
     const seller = await loadSeller(req, res);
     if (!seller) return;
-    return res.json({ success: true, seller: serializeSeller(seller) });
+    return res.json({ success: true, seller: { ...serializeSeller(seller), logoUrl: await readSellerLogo(seller.id) } });
   } catch (error) {
     return res.status(500).json({ success: false, error: "Could not load your seller profile." });
   }
@@ -34806,7 +34912,7 @@ router8.put("/seller/me", requireSellerAuth, async (req, res) => {
     const parsed = ProfileUpdateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
     const updated = await prisma.seller.update({ where: { id: seller.id }, data: parsed.data });
-    return res.json({ success: true, seller: serializeSeller(updated) });
+    return res.json({ success: true, seller: { ...serializeSeller(updated), logoUrl: await readSellerLogo(seller.id) } });
   } catch (error) {
     logger.error({ err: error }, "Seller profile update failed");
     return res.status(500).json({ success: false, error: "Could not update your profile." });
@@ -34854,7 +34960,7 @@ router8.get("/seller/dashboard", requireSellerAuth, async (req, res) => {
     const countFor = (st) => listingGroups.find((g) => g.approvalStatus === st)?._count._all ?? 0;
     return res.json({
       success: true,
-      seller: serializeSeller(seller),
+      seller: { ...serializeSeller(seller), logoUrl: await readSellerLogo(seller.id) },
       stats: {
         listings: {
           total: listingGroups.reduce((a, g) => a + g._count._all, 0),
@@ -34900,6 +35006,25 @@ router8.post("/seller/upload-image", requireSellerAuth, rateLimiter({ windowMs: 
     return res.status(502).json({ success: false, error: error?.message || "Upload failed." });
   }
 });
+router8.put("/seller/me/logo", requireSellerAuth, rateLimiter({ windowMs: 60 * 1e3, maxRequests: 10 }), async (req, res) => {
+  try {
+    const seller = await loadSeller(req, res);
+    if (!seller) return;
+    const { image } = req.body || {};
+    let logoUrl = null;
+    if (image !== null) {
+      if (typeof image !== "string" || !image.startsWith("data:image") || !isAcceptableImageInput(image)) {
+        return res.status(400).json({ success: false, error: "Please upload a PNG, JPEG or WEBP image under 8MB." });
+      }
+      logoUrl = await uploadBase64ToCloudinary(image, `seller_logo_${seller.id}`);
+    }
+    await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, logoUrl }, update: { logoUrl } });
+    return res.json({ success: true, logoUrl });
+  } catch (error) {
+    if (error?.code === "P2021" || error?.code === "P2022") return res.status(503).json({ success: false, error: "Logo upload is not available yet. Please try again later." });
+    return res.status(502).json({ success: false, error: error?.message?.includes("upload") ? error.message : "Could not save your logo." });
+  }
+});
 function buildProductData(input) {
   const poster = isPosterCategory(input.category);
   let sizePrices;
@@ -34935,9 +35060,11 @@ router8.post("/seller/products", requireSellerAuth, rateLimiter({ windowMs: 60 *
     if (!seller) return;
     const parsed = SellerProductSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+    const notAllowed = categoryNotAllowed(seller, parsed.data.category);
+    if (notAllowed) return res.status(403).json({ success: false, error: notAllowed, code: "CATEGORY_NOT_ASSIGNED" });
     const data = buildProductData(parsed.data);
     const images = await uploadImages(parsed.data.images, seller.id);
-    const slug = `${slugify(parsed.data.title) || "listing"}-${import_node_crypto5.default.randomBytes(3).toString("hex")}`;
+    const slug = `${slugify(parsed.data.title) || "listing"}-${import_node_crypto6.default.randomBytes(3).toString("hex")}`;
     const product = await prisma.product.create({
       data: { ...data, images, slug, sellerId: seller.id, approvalStatus: "PENDING_REVIEW" }
     });
@@ -34955,6 +35082,8 @@ router8.put("/seller/products/:id", requireSellerAuth, rateLimiter({ windowMs: 6
     if (!existing) return res.status(404).json({ success: false, error: "Listing not found." });
     const parsed = SellerProductSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+    const notAllowed = categoryNotAllowed(seller, parsed.data.category);
+    if (notAllowed) return res.status(403).json({ success: false, error: notAllowed, code: "CATEGORY_NOT_ASSIGNED" });
     const data = buildProductData(parsed.data);
     const images = await uploadImages(parsed.data.images, seller.id);
     const contentChanged = data.title !== existing.title || data.description !== (existing.description || "") || data.category !== existing.category || data.orientation !== existing.orientation || JSON.stringify(images) !== JSON.stringify(existing.images);
@@ -35081,6 +35210,69 @@ router8.patch("/seller/orders/items/:id", requireSellerAuth, async (req, res) =>
 });
 var seller_default = router8;
 
+// src/lib/email.ts
+function emailConfigured() {
+  return Boolean(process.env.RESEND_API_KEY && process.env.SELLER_EMAIL_FROM);
+}
+async function sendEmail(input) {
+  if (!emailConfigured()) return { sent: false, error: "Email sending is not set up on the server (RESEND_API_KEY / SELLER_EMAIL_FROM)." };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.SELLER_EMAIL_FROM,
+        to: [input.to],
+        subject: input.subject,
+        html: input.html,
+        text: input.text,
+        ...input.replyTo ? { reply_to: input.replyTo } : {}
+      }),
+      signal: AbortSignal.timeout(1e4)
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      logger.warn({ status: res.status, body: body.slice(0, 300) }, "email send failed");
+      return { sent: false, error: `Email provider returned ${res.status}` };
+    }
+    return { sent: true };
+  } catch (err) {
+    logger.warn({ err: err?.message }, "email send failed");
+    return { sent: false, error: "Could not reach the email provider" };
+  }
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+function sellerWelcomeEmail(opts) {
+  const name = opts.businessName || "there";
+  const text = [
+    `Hi ${name},`,
+    "",
+    "Your seller account on DUNGEONS is ready.",
+    "",
+    `Login ID: ${opts.email}`,
+    `Set your password (valid for ${opts.expiresHours} hours, one time only): ${opts.setupUrl}`,
+    "",
+    `After setting your password, sign in any time at ${opts.loginUrl} to add products in the categories assigned to you, track orders and manage your shop profile.`,
+    "",
+    "If you did not request this, you can ignore this email.",
+    "",
+    "Team DUNGEONS"
+  ].join("\n");
+  const html = `
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#0f172a">
+  <h2 style="margin:0 0 12px">Welcome to DUNGEONS, ${escapeHtml(name)}!</h2>
+  <p>Your seller account is ready.</p>
+  <p style="background:#f1f5f9;border-radius:10px;padding:12px 14px;margin:16px 0"><b>Login ID:</b> ${escapeHtml(opts.email)}</p>
+  <p>Choose your password using the button below. The link works once and expires in ${opts.expiresHours} hours.</p>
+  <p style="margin:22px 0"><a href="${escapeHtml(opts.setupUrl)}" style="background:#0f172a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:bold;display:inline-block">Set my password</a></p>
+  <p style="font-size:13px;color:#475569">Then sign in any time at <a href="${escapeHtml(opts.loginUrl)}">${escapeHtml(opts.loginUrl)}</a> to add products in your assigned categories, manage orders and update your shop profile.</p>
+  <p style="font-size:12px;color:#94a3b8">If you did not expect this email, you can ignore it.</p>
+</div>`;
+  return { subject: "Your DUNGEONS seller account is ready", text, html };
+}
+
 // src/routes/admin-sellers.ts
 var router9 = (0, import_express9.Router)();
 var SCHEMA_MISSING_ERROR = 'Database not updated for sellers yet. Run "pnpm --filter @workspace/db run push", then restart the API.';
@@ -35091,8 +35283,54 @@ var SellerStatusSchema = external_exports.object({
   commissionRate: external_exports.number().min(0).max(60).optional()
 });
 var CreateSellerSchema = SellerAccountSchema.extend({
-  commissionRate: external_exports.number().min(0).max(60).optional()
+  // Leave empty to email the seller a one-time "set your password" link instead
+  password: external_exports.preprocess((v) => typeof v === "string" && v.trim() === "" ? void 0 : v, external_exports.string().min(8, "Password must be at least 8 characters").max(128).optional()),
+  commissionRate: external_exports.number().min(0).max(60).optional(),
+  applicationId: external_exports.string().max(60).optional(),
+  sendSetupEmail: external_exports.boolean().optional(),
+  logoUrl: external_exports.preprocess((v) => typeof v === "string" && v.trim() === "" ? void 0 : v, external_exports.string().url().max(2048).refine((v) => v.startsWith("https://res.cloudinary.com/"), "Logo must be uploaded through the admin panel").optional())
 });
+var PHONE_RE2 = /^[6-9]\d{9}$/;
+var PINCODE_RE2 = /^[1-9]\d{5}$/;
+var GSTIN_RE2 = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+var PAN_RE2 = /^[A-Z]{5}\d{4}[A-Z]$/;
+var blankToNull = (v) => typeof v === "string" && v.trim() === "" ? null : v;
+var EditSellerSchema = external_exports.object({
+  email: external_exports.string().trim().toLowerCase().email().max(150).optional(),
+  ownerName: external_exports.string().trim().min(2).max(100).optional(),
+  businessName: external_exports.string().trim().min(2).max(100).optional(),
+  phone: external_exports.union([external_exports.literal(""), external_exports.string().transform((v) => v.replace(/\D/g, "").slice(-10)).refine((v) => PHONE_RE2.test(v), "Enter a valid 10-digit mobile number")]).optional(),
+  gstin: external_exports.preprocess(blankToNull, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => GSTIN_RE2.test(v), "Invalid GSTIN").nullable().optional()),
+  pan: external_exports.preprocess(blankToNull, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => PAN_RE2.test(v), "Invalid PAN").nullable().optional()),
+  description: external_exports.preprocess(blankToNull, external_exports.string().trim().max(1e3).nullable().optional()),
+  categories: external_exports.array(external_exports.enum(SELLABLE_CATEGORY_SLUGS)).max(SELLABLE_CATEGORY_SLUGS.length).optional(),
+  addressLine: external_exports.string().trim().max(300).optional(),
+  city: external_exports.string().trim().max(100).optional(),
+  state: external_exports.string().trim().max(100).optional(),
+  pincode: external_exports.union([external_exports.literal(""), external_exports.string().trim().refine((v) => PINCODE_RE2.test(v), "Enter a valid 6-digit PIN code")]).optional(),
+  commissionRate: external_exports.number().min(0).max(60).optional(),
+  logoUrl: external_exports.preprocess(blankToNull, external_exports.string().url().max(2048).refine((v) => v.startsWith("https://res.cloudinary.com/"), "Logo must be uploaded through the admin panel").nullable().optional())
+});
+async function createSetupLink(sellerId, req) {
+  const { token, hash } = newSecretToken();
+  const expiresAt = new Date(Date.now() + SETUP_LINK_HOURS * 60 * 60 * 1e3);
+  await prisma.sellerSetupToken.deleteMany({ where: { sellerId, usedAt: null } });
+  await prisma.sellerSetupToken.create({ data: { sellerId, tokenHash: hash, expiresAt } });
+  const site = publicSiteUrl(req);
+  return { setupUrl: `${site}/seller?setup=${encodeURIComponent(token)}`, loginUrl: `${site}/seller`, expiresAt };
+}
+async function sendWelcome(seller, link) {
+  if (!emailConfigured()) return { sent: false, error: "Email sending is not set up yet, so copy the link and send it to the seller yourself." };
+  const mail = sellerWelcomeEmail({ businessName: seller.businessName, email: seller.email, setupUrl: link.setupUrl, loginUrl: link.loginUrl, expiresHours: SETUP_LINK_HOURS });
+  return sendEmail({ to: seller.email, ...mail });
+}
+async function readLogo(sellerId) {
+  try {
+    return (await prisma.sellerProfile.findUnique({ where: { sellerId } }))?.logoUrl ?? null;
+  } catch {
+    return null;
+  }
+}
 var ResetPasswordSchema = external_exports.object({
   password: external_exports.string().min(8, "Password must be at least 8 characters").max(128)
 });
@@ -35135,12 +35373,20 @@ router9.get("/admin/sellers", requireAdminAuth, async (req, res) => {
       t.net += e.net;
       totals.set(i.sellerId, t);
     }
+    let logos = /* @__PURE__ */ new Map();
+    try {
+      const profiles = await prisma.sellerProfile.findMany({ where: { sellerId: { in: sellers.map((s) => s.id) } } });
+      logos = new Map(profiles.map((p) => [p.sellerId, p.logoUrl]));
+    } catch {
+    }
     return res.json({
       success: true,
+      emailConfigured: emailConfigured(),
       sellers: sellers.map(({ _count, ...s }) => {
         const t = totals.get(s.id) || { gross: 0, commission: 0, net: 0 };
         return {
           ...serializeSeller(s),
+          logoUrl: logos.get(s.id) || null,
           productCount: _count.products,
           grossSales: round2(t.gross),
           commissionEarned: round2(t.commission),
@@ -35157,8 +35403,8 @@ router9.post("/admin/sellers", requireAdminAuth, async (req, res) => {
   try {
     const parsed = CreateSellerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
-    const { password, commissionRate, ...input } = parsed.data;
-    const placeholder = `Seller ${import_node_crypto6.default.randomBytes(2).toString("hex").toUpperCase()}`;
+    const { password, commissionRate, applicationId, sendSetupEmail, logoUrl, ...input } = parsed.data;
+    const placeholder = `Seller ${import_node_crypto7.default.randomBytes(2).toString("hex").toUpperCase()}`;
     const businessName = input.businessName || placeholder;
     const data = {
       ...input,
@@ -35177,7 +35423,8 @@ router9.post("/admin/sellers", requireAdminAuth, async (req, res) => {
       data: {
         ...data,
         storeSlug: await uniqueStoreSlug(data.businessName),
-        passwordHash: hashPassword(password),
+        // No password chosen: an unguessable one until the seller sets theirs through the setup link
+        passwordHash: hashPassword(password || import_node_crypto7.default.randomBytes(32).toString("hex")),
         status: "APPROVED",
         approvedAt: /* @__PURE__ */ new Date(),
         ...commissionRate !== void 0 ? { commissionRate } : {}
@@ -35188,15 +35435,120 @@ router9.post("/admin/sellers", requireAdminAuth, async (req, res) => {
         action: "SELLER_CREATED_BY_ADMIN",
         entity: "Seller",
         entityId: seller.id,
-        details: { businessName: seller.businessName, by: req.adminUser?.email },
+        details: { businessName: seller.businessName, categories: seller.categories, applicationId: applicationId || null, by: req.adminUser?.email },
         ipAddress: clientIp(req)
       }
     });
-    return res.status(201).json({ success: true, seller: serializeSeller(seller) });
+    const warnings = [];
+    if (logoUrl) {
+      try {
+        await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, logoUrl }, update: { logoUrl } });
+      } catch {
+        warnings.push("Logo not saved (database update pending).");
+      }
+    }
+    if (applicationId) {
+      try {
+        await prisma.sellerDocument.updateMany({ where: { applicationId }, data: { sellerId: seller.id } });
+        await prisma.sellerApplication.updateMany({ where: { id: applicationId }, data: { status: "APPROVED", sellerId: seller.id } });
+      } catch {
+        warnings.push("Request documents could not be linked (database update pending).");
+      }
+    }
+    let setup = null;
+    let email = { sent: false };
+    if (!password) {
+      try {
+        const link = await createSetupLink(seller.id, req);
+        setup = { setupUrl: link.setupUrl, expiresAt: link.expiresAt };
+        if (sendSetupEmail !== false) email = await sendWelcome(seller, link);
+      } catch {
+        warnings.push("Setup link could not be created (database update pending). Set a password for the seller instead.");
+      }
+    }
+    return res.status(201).json({
+      success: true,
+      seller: serializeSeller(seller),
+      setupUrl: setup?.setupUrl || null,
+      setupExpiresAt: setup?.expiresAt || null,
+      emailSent: email.sent,
+      emailError: email.sent ? null : email.error || null,
+      warnings
+    });
   } catch (error) {
     if (error?.code === "P2002") return res.status(409).json({ success: false, error: "A seller with this email already exists." });
     logger.error({ err: error }, "Admin seller create failed");
     return res.status(500).json({ success: false, error: isSchemaMissing(error) ? SCHEMA_MISSING_ERROR : "Could not create the seller account." });
+  }
+});
+router9.put("/admin/sellers/:id", requireAdminAuth, async (req, res) => {
+  const parsed = EditSellerSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+  try {
+    const id = String(req.params.id);
+    const existing = await prisma.seller.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, error: "Seller not found" });
+    const { logoUrl, ...data } = parsed.data;
+    if (data.email && data.email !== existing.email) {
+      const taken = await prisma.seller.findUnique({ where: { email: data.email }, select: { id: true } });
+      if (taken) return res.status(409).json({ success: false, error: "Another seller already uses this email." });
+    }
+    const seller = await prisma.seller.update({ where: { id }, data });
+    let listingsTakenDown = 0;
+    if (data.categories) {
+      const removed = existing.categories.filter((c) => !data.categories.includes(c));
+      if (removed.length) {
+        const result = await prisma.product.updateMany({
+          where: { sellerId: id, category: { in: removed }, approvalStatus: { not: "REJECTED" } },
+          data: { approvalStatus: "REJECTED", rejectionReason: "This category is no longer assigned to your store. Contact DUNGEONS to sell in it again." }
+        });
+        listingsTakenDown = result.count;
+      }
+    }
+    let logoSaved = true;
+    if (logoUrl !== void 0) {
+      try {
+        await prisma.sellerProfile.upsert({ where: { sellerId: id }, create: { sellerId: id, logoUrl }, update: { logoUrl } });
+      } catch {
+        logoSaved = false;
+      }
+    }
+    await prisma.auditLog.create({
+      data: {
+        action: "SELLER_UPDATED_BY_ADMIN",
+        entity: "Seller",
+        entityId: id,
+        details: { fields: Object.keys(parsed.data), categories: data.categories ?? null, listingsTakenDown, by: req.adminUser?.email },
+        ipAddress: clientIp(req)
+      }
+    });
+    return res.json({
+      success: true,
+      seller: { ...serializeSeller(seller), logoUrl: await readLogo(id) },
+      listingsTakenDown,
+      warnings: logoSaved ? [] : ["Logo not saved (database update pending)."]
+    });
+  } catch (error) {
+    if (error?.code === "P2002") return res.status(409).json({ success: false, error: "Another seller already uses this email." });
+    logger.error({ err: error }, "Admin seller update failed");
+    return res.status(500).json({ success: false, error: "Could not update the seller." });
+  }
+});
+router9.post("/admin/sellers/:id/setup-link", requireAdminAuth, async (req, res) => {
+  try {
+    const id = String(req.params.id);
+    const seller = await prisma.seller.findUnique({ where: { id }, select: { id: true, email: true, businessName: true } });
+    if (!seller) return res.status(404).json({ success: false, error: "Seller not found" });
+    const link = await createSetupLink(id, req);
+    const email = req.body?.sendEmail === false ? { sent: false, error: void 0 } : await sendWelcome(seller, link);
+    await prisma.auditLog.create({
+      data: { action: "SELLER_SETUP_LINK_CREATED", entity: "Seller", entityId: id, details: { emailSent: email.sent, by: req.adminUser?.email }, ipAddress: clientIp(req) }
+    });
+    return res.json({ success: true, setupUrl: link.setupUrl, setupExpiresAt: link.expiresAt, emailSent: email.sent, emailError: email.sent ? null : email.error || null });
+  } catch (error) {
+    if (isSchemaMissing(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR });
+    logger.error({ err: error }, "setup link failed");
+    return res.status(500).json({ success: false, error: "Could not create a setup link." });
   }
 });
 router9.post("/admin/sellers/:id/password", requireAdminAuth, async (req, res) => {
@@ -35419,22 +35771,288 @@ router10.delete("/admin/hero-slides/:id", requireAdminAuth, async (req, res) => 
 });
 var hero_slides_default = router10;
 
-// src/routes/index.ts
+// src/routes/product-details.ts
+var import_express11 = __toESM(require_express2(), 1);
 var router11 = (0, import_express11.Router)();
-router11.use(health_default);
-router11.use(orders_default);
-router11.use(addresses_default);
-router11.use(coupons_default);
-router11.use(newsletter_default);
-router11.use(products_default);
-router11.use(admin_default);
-router11.use(admin_sellers_default);
-router11.use(seller_default);
-router11.use(hero_slides_default);
-var routes_default = router11;
+var SCHEMA_MISSING_ERROR3 = 'Database not updated for product details yet. Run "pnpm --filter @workspace/db run push", then restart the API.';
+var isSchemaMissing3 = (error) => error?.code === "P2021" || error?.code === "P2022";
+var ItemSchema = external_exports.object({
+  title: external_exports.string().trim().max(120),
+  text: external_exports.string().trim().max(1500)
+});
+var SectionSchema = external_exports.array(ItemSchema).max(15, "Up to 15 points per section").transform((items) => items.filter((i) => i.title || i.text));
+var DetailsSchema = external_exports.object({
+  features: SectionSchema.default([]),
+  notes: SectionSchema.default([]),
+  shipping: SectionSchema.default([])
+});
+var cleanSection = (value) => {
+  const parsed = SectionSchema.safeParse(value);
+  return parsed.success ? parsed.data : [];
+};
+var serialize2 = (d) => ({
+  productId: d.productId,
+  features: cleanSection(d.features),
+  notes: cleanSection(d.notes),
+  shipping: cleanSection(d.shipping),
+  updatedAt: d.updatedAt
+});
+router11.get("/product-details/:productId", async (req, res) => {
+  try {
+    const detail = await prisma.productDetail.findUnique({ where: { productId: String(req.params.productId) } });
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15, stale-while-revalidate=60");
+    return res.json({ success: true, details: detail ? serialize2(detail) : null });
+  } catch (error) {
+    if (isSchemaMissing3(error)) return res.json({ success: true, details: null, configured: false });
+    return res.status(500).json({ success: false, error: "Failed to load product details" });
+  }
+});
+router11.get("/admin/product-details/:productId", requireAdminAuth, async (req, res) => {
+  try {
+    const detail = await prisma.productDetail.findUnique({ where: { productId: String(req.params.productId) } });
+    return res.json({ success: true, details: detail ? serialize2(detail) : null });
+  } catch (error) {
+    if (isSchemaMissing3(error)) return res.json({ success: true, details: null, configured: false });
+    return res.status(500).json({ success: false, error: "Failed to load product details" });
+  }
+});
+router11.put("/admin/product-details/:productId", requireAdminAuth, async (req, res) => {
+  const parsed = DetailsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, error: parsed.error.issues.map((i) => i.message).join(", ") });
+  }
+  try {
+    const productId = String(req.params.productId);
+    const product = await prisma.product.findUnique({ where: { id: productId }, select: { id: true } });
+    if (!product) return res.status(404).json({ success: false, error: "Product not found" });
+    const data = { features: parsed.data.features, notes: parsed.data.notes, shipping: parsed.data.shipping };
+    const detail = await prisma.productDetail.upsert({
+      where: { productId },
+      create: { productId, ...data },
+      update: data
+    });
+    return res.json({ success: true, details: serialize2(detail) });
+  } catch (error) {
+    if (isSchemaMissing3(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR3 });
+    logger.error({ err: error }, "save product details failed");
+    return res.status(500).json({ success: false, error: "Failed to save product details" });
+  }
+});
+var product_details_default = router11;
+
+// src/routes/partner.ts
+var import_express12 = __toESM(require_express2(), 1);
+var router12 = (0, import_express12.Router)();
+var SCHEMA_MISSING_ERROR4 = 'Database not updated for partner requests yet. Run "pnpm --filter @workspace/db run push", then restart the API.';
+var isSchemaMissing4 = (error) => error?.code === "P2021" || error?.code === "P2022";
+var PHONE_RE3 = /^[6-9]\d{9}$/;
+var PINCODE_RE3 = /^[1-9]\d{5}$/;
+var GSTIN_RE3 = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+var PAN_RE3 = /^[A-Z]{5}\d{4}[A-Z]$/;
+var emptyToUndefined2 = (v) => typeof v === "string" && v.trim() === "" ? void 0 : v;
+var ApplicationSchema = external_exports.object({
+  ownerName: external_exports.string().trim().min(2, "Enter your full name").max(100),
+  email: external_exports.string().trim().toLowerCase().email("Enter a valid email").max(150),
+  phone: external_exports.string().transform((v) => v.replace(/\D/g, "").slice(-10)).refine((v) => PHONE_RE3.test(v), "Enter a valid 10-digit mobile number"),
+  businessName: external_exports.string().trim().min(2, "Enter your shop name").max(100),
+  addressLine: external_exports.string().trim().min(5, "Enter your full shop address").max(300),
+  city: external_exports.string().trim().min(2, "Enter your city").max(100),
+  state: external_exports.string().trim().min(2, "Enter your state").max(100),
+  pincode: external_exports.string().trim().refine((v) => PINCODE_RE3.test(v), "Enter a valid 6-digit PIN code"),
+  gstin: external_exports.preprocess(emptyToUndefined2, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => GSTIN_RE3.test(v), "GST number looks incorrect").optional()),
+  pan: external_exports.preprocess(emptyToUndefined2, external_exports.string().transform((v) => v.trim().toUpperCase()).refine((v) => PAN_RE3.test(v), "PAN looks incorrect").optional()),
+  categories: external_exports.array(external_exports.enum(SELLABLE_CATEGORY_SLUGS)).max(SELLABLE_CATEGORY_SLUGS.length).default([]),
+  description: external_exports.preprocess(emptyToUndefined2, external_exports.string().trim().max(1500).optional()),
+  website: external_exports.preprocess(emptyToUndefined2, external_exports.string().trim().max(300).optional()),
+  // Honeypot: real people never fill this hidden field
+  company: external_exports.string().max(0).optional()
+});
+var DocumentUploadSchema = external_exports.object({
+  kind: external_exports.enum(DOCUMENT_KINDS),
+  fileName: external_exports.string().max(200).optional(),
+  data: external_exports.string().min(20)
+});
+var ApplicationUpdateSchema = external_exports.object({
+  status: external_exports.enum(["NEW", "REVIEWING", "APPROVED", "REJECTED"]).optional(),
+  adminNote: external_exports.preprocess(emptyToUndefined2, external_exports.string().trim().max(1e3).optional().nullable())
+});
+var zodMessage3 = (err) => err.issues.map((i) => i.message).join("; ");
+var UPLOAD_WINDOW_MS = 2 * 60 * 60 * 1e3;
+router12.post("/partner-applications", rateLimiter({ windowMs: 60 * 60 * 1e3, maxRequests: 5 }), async (req, res) => {
+  const parsed = ApplicationSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage3(parsed.error) });
+  try {
+    const { company: _hp, ...data } = parsed.data;
+    const upload = newSecretToken();
+    const application = await prisma.sellerApplication.create({
+      data: {
+        ...data,
+        uploadTokenHash: upload.hash,
+        uploadTokenExpires: new Date(Date.now() + UPLOAD_WINDOW_MS),
+        ipAddress: clientIp(req)
+      }
+    });
+    const notify = process.env.ADMIN_NOTIFY_EMAIL;
+    if (notify && emailConfigured()) {
+      sendEmail({
+        to: notify,
+        subject: `New seller request: ${data.businessName}`,
+        text: `${data.ownerName} (${data.email}, ${data.phone}) sent a partner request for "${data.businessName}" in ${data.city}, ${data.state}. Review it in Admin > Marketplace Sellers > Partner requests.`,
+        html: `<p><b>${escapeHtml(data.ownerName)}</b> (${escapeHtml(data.email)}, ${escapeHtml(data.phone)}) sent a partner request for <b>${escapeHtml(data.businessName)}</b> in ${escapeHtml(data.city)}, ${escapeHtml(data.state)}.</p><p>Review it in Admin &gt; Marketplace Sellers &gt; Partner requests.</p>`,
+        replyTo: data.email
+      }).catch(() => void 0);
+    }
+    return res.status(201).json({ success: true, applicationId: application.id, uploadToken: upload.token });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: "Partner requests are not open yet. Please email us instead." });
+    logger.error({ err: error }, "partner application failed");
+    return res.status(500).json({ success: false, error: "Could not send your request. Please try again." });
+  }
+});
+router12.post("/partner-applications/:id/documents", rateLimiter({ windowMs: 10 * 60 * 1e3, maxRequests: 25 }), async (req, res) => {
+  const token = String(req.get("x-upload-token") || "");
+  const parsed = DocumentUploadSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: "Choose a document type and file." });
+  try {
+    const application = await prisma.sellerApplication.findUnique({ where: { id: String(req.params.id) } });
+    const valid = application && token && application.uploadTokenHash === hashSecretToken(token) && application.uploadTokenExpires && application.uploadTokenExpires.getTime() > Date.now();
+    if (!valid || !application) return res.status(403).json({ success: false, error: "This upload link has expired. Please email the documents to us instead." });
+    const doc = parseDocumentUpload(parsed.data.data, parsed.data.fileName);
+    if ("error" in doc) return res.status(400).json({ success: false, error: doc.error });
+    const count = await prisma.sellerDocument.count({ where: { applicationId: application.id } });
+    if (count >= MAX_DOCUMENTS_PER_OWNER) return res.status(400).json({ success: false, error: `Up to ${MAX_DOCUMENTS_PER_OWNER} documents per request.` });
+    const saved = await prisma.sellerDocument.create({
+      data: { applicationId: application.id, kind: parsed.data.kind, fileName: doc.fileName, mimeType: doc.mimeType, size: doc.data.length, data: doc.data, uploadedBy: "applicant" }
+    });
+    return res.status(201).json({ success: true, document: serializeDocument(saved) });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: "Document uploads are not open yet. Please email them instead." });
+    logger.error({ err: error }, "partner document upload failed");
+    return res.status(500).json({ success: false, error: "Could not upload this document. Please try again." });
+  }
+});
+var docMeta = { id: true, kind: true, fileName: true, mimeType: true, size: true, uploadedBy: true, createdAt: true };
+router12.get("/admin/seller-applications", requireAdminAuth, async (req, res) => {
+  try {
+    const status = typeof req.query.status === "string" ? req.query.status.toUpperCase() : "";
+    const where = ["NEW", "REVIEWING", "APPROVED", "REJECTED"].includes(status) ? { status } : {};
+    const applications = await prisma.sellerApplication.findMany({ where, orderBy: { createdAt: "desc" }, take: 300 });
+    const docs = applications.length ? await prisma.sellerDocument.findMany({ where: { applicationId: { in: applications.map((a) => a.id) } }, select: { ...docMeta, applicationId: true }, orderBy: { createdAt: "asc" } }) : [];
+    const counts = await prisma.sellerApplication.groupBy({ by: ["status"], _count: { _all: true } });
+    return res.json({
+      success: true,
+      counts: Object.fromEntries(counts.map((c) => [c.status, c._count._all])),
+      applications: applications.map(({ uploadTokenHash: _t, uploadTokenExpires: _e, ...a }) => ({
+        ...a,
+        documents: docs.filter((d) => d.applicationId === a.id).map(serializeDocument)
+      }))
+    });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR4 });
+    return res.status(500).json({ success: false, error: "Failed to load partner requests" });
+  }
+});
+router12.patch("/admin/seller-applications/:id", requireAdminAuth, async (req, res) => {
+  const parsed = ApplicationUpdateSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage3(parsed.error) });
+  try {
+    const id = String(req.params.id);
+    const existing = await prisma.sellerApplication.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) return res.status(404).json({ success: false, error: "Request not found" });
+    const application = await prisma.sellerApplication.update({ where: { id }, data: parsed.data });
+    await prisma.auditLog.create({
+      data: { action: "PARTNER_REQUEST_UPDATED", entity: "SellerApplication", entityId: id, details: { ...parsed.data, by: req.adminUser?.email }, ipAddress: clientIp(req) }
+    });
+    const { uploadTokenHash: _t, uploadTokenExpires: _e, ...safe } = application;
+    return res.json({ success: true, application: safe });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR4 });
+    return res.status(500).json({ success: false, error: "Failed to update request" });
+  }
+});
+router12.get("/admin/sellers/:id/documents", requireAdminAuth, async (req, res) => {
+  try {
+    const documents = await prisma.sellerDocument.findMany({ where: { sellerId: String(req.params.id) }, select: docMeta, orderBy: { createdAt: "asc" } });
+    return res.json({ success: true, documents: documents.map(serializeDocument) });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.json({ success: true, documents: [], configured: false });
+    return res.status(500).json({ success: false, error: "Failed to load documents" });
+  }
+});
+router12.post("/admin/sellers/:id/documents", requireAdminAuth, async (req, res) => {
+  const parsed = DocumentUploadSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: "Choose a document type and file." });
+  try {
+    const sellerId = String(req.params.id);
+    const seller = await prisma.seller.findUnique({ where: { id: sellerId }, select: { id: true } });
+    if (!seller) return res.status(404).json({ success: false, error: "Seller not found" });
+    const doc = parseDocumentUpload(parsed.data.data, parsed.data.fileName);
+    if ("error" in doc) return res.status(400).json({ success: false, error: doc.error });
+    const count = await prisma.sellerDocument.count({ where: { sellerId } });
+    if (count >= MAX_DOCUMENTS_PER_OWNER * 2) return res.status(400).json({ success: false, error: "Too many documents for this seller. Delete old ones first." });
+    const saved = await prisma.sellerDocument.create({
+      data: { sellerId, kind: parsed.data.kind, fileName: doc.fileName, mimeType: doc.mimeType, size: doc.data.length, data: doc.data, uploadedBy: "admin" }
+    });
+    await prisma.auditLog.create({
+      data: { action: "SELLER_DOCUMENT_UPLOADED", entity: "Seller", entityId: sellerId, details: { kind: saved.kind, documentId: saved.id, by: req.adminUser?.email }, ipAddress: clientIp(req) }
+    });
+    return res.status(201).json({ success: true, document: serializeDocument(saved) });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR4 });
+    logger.error({ err: error }, "admin document upload failed");
+    return res.status(500).json({ success: false, error: "Could not upload the document" });
+  }
+});
+router12.get("/admin/seller-documents/:id", requireAdminAuth, async (req, res) => {
+  try {
+    const doc = await prisma.sellerDocument.findUnique({ where: { id: String(req.params.id) } });
+    if (!doc) return res.status(404).json({ success: false, error: "Document not found" });
+    res.setHeader("Content-Type", doc.mimeType);
+    res.setHeader("Content-Length", String(doc.data.length));
+    res.setHeader("Content-Disposition", `attachment; filename="${doc.fileName.replace(/"/g, "")}"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.end(Buffer.from(doc.data));
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR4 });
+    return res.status(500).json({ success: false, error: "Could not open the document" });
+  }
+});
+router12.delete("/admin/seller-documents/:id", requireAdminAuth, async (req, res) => {
+  try {
+    const id = String(req.params.id);
+    const doc = await prisma.sellerDocument.findUnique({ where: { id }, select: { id: true, sellerId: true, applicationId: true, kind: true } });
+    if (!doc) return res.status(404).json({ success: false, error: "Document not found" });
+    await prisma.sellerDocument.delete({ where: { id } });
+    await prisma.auditLog.create({
+      data: { action: "SELLER_DOCUMENT_DELETED", entity: "SellerDocument", entityId: id, details: { ...doc, by: req.adminUser?.email }, ipAddress: clientIp(req) }
+    });
+    return res.json({ success: true });
+  } catch (error) {
+    if (isSchemaMissing4(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR4 });
+    return res.status(500).json({ success: false, error: "Could not delete the document" });
+  }
+});
+var partner_default = router12;
+
+// src/routes/index.ts
+var router13 = (0, import_express13.Router)();
+router13.use(health_default);
+router13.use(orders_default);
+router13.use(addresses_default);
+router13.use(coupons_default);
+router13.use(newsletter_default);
+router13.use(products_default);
+router13.use(admin_default);
+router13.use(admin_sellers_default);
+router13.use(seller_default);
+router13.use(hero_slides_default);
+router13.use(product_details_default);
+router13.use(partner_default);
+var routes_default = router13;
 
 // src/app.ts
-var app = (0, import_express12.default)();
+var app = (0, import_express14.default)();
 app.set("trust proxy", 1);
 app.use(securityHeadersMiddleware);
 app.use(
@@ -35468,8 +36086,8 @@ app.use(
     // 24 hours preflight cache
   })
 );
-app.use(import_express12.default.json({ limit: "25mb" }));
-app.use(import_express12.default.urlencoded({ extended: true, limit: "25mb" }));
+app.use(import_express14.default.json({ limit: "25mb" }));
+app.use(import_express14.default.urlencoded({ extended: true, limit: "25mb" }));
 app.use(sanitizeInputs);
 app.use("/api", rateLimiter({ windowMs: 60 * 1e3, maxRequests: 120 }));
 app.use((req, _res, next) => {

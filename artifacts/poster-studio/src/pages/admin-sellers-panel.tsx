@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink, KeyRound, PauseCircle, PlayCircle, Plus, RefreshCw, Search, Store, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, KeyRound, Link2, PauseCircle, Pencil, PlayCircle, Plus, RefreshCw, Search, Store, X } from 'lucide-react';
+import { AdminSellerForm, type SellerDocumentMeta, type SellerFormValues } from '@/pages/admin-seller-form';
+import { AdminPartnerRequests, requestToSellerValues } from '@/pages/admin-partner-requests';
 
 // ==============================================================================
 // ADMIN: Marketplace sellers (applications, suspension, commission) and
@@ -33,6 +35,7 @@ interface AdminSeller {
   commissionRate: number;
   createdAt: string;
   approvedAt?: string | null;
+  logoUrl?: string | null;
   productCount: number;
   grossSales: number;
   commissionEarned: number;
@@ -86,7 +89,14 @@ const dangerBtn: React.CSSProperties = { background: 'rgba(239,68,68,0.12)', bor
 const okBtn: React.CSSProperties = { background: 'rgba(16,185,129,0.15)', borderColor: 'rgba(16,185,129,0.4)', color: '#6ee7b7' };
 
 export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
-  const [view, setView] = useState<'sellers' | 'listings'>('sellers');
+  const [view, setView] = useState<'sellers' | 'listings' | 'requests'>('sellers');
+  const [sellerForm, setSellerForm] = useState<
+    | null
+    | { mode: 'create'; initial?: Partial<SellerFormValues>; applicationId?: string; applicationDocuments?: SellerDocumentMeta[] }
+    | { mode: 'edit'; seller: AdminSeller }
+  >(null);
+  const [requestsRefresh, setRequestsRefresh] = useState(0);
+  const [setupLink, setSetupLink] = useState<{ url: string; emailSent: boolean; emailError: string | null } | null>(null);
   const [sellers, setSellers] = useState<AdminSeller[]>([]);
   const [listings, setListings] = useState<AdminListing[]>([]);
   const [sellerFilter, setSellerFilter] = useState<'ALL' | SellerStatus>('ALL');
@@ -99,7 +109,6 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
   const [commission, setCommission] = useState('15');
   const [rejectingListing, setRejectingListing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [creating, setCreating] = useState(false);
   const [newPassword, setNewPassword] = useState('');
 
   const readJson = async (res: Response) => {
@@ -142,12 +151,30 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
 
   useEffect(() => {
     if (view === 'sellers') loadSellers();
-    else loadListings();
+    else if (view === 'listings') loadListings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, sellerFilter, listingFilter]);
 
+  const sendSetupLink = async () => {
+    if (!selectedSeller) return;
+    setBusy(true);
+    try {
+      const res = await authFetch(`/api/admin/sellers/${selectedSeller.id}/setup-link`, { method: 'POST', body: JSON.stringify({}) });
+      const data: any = await readJson(res);
+      if (res.ok && data.success) {
+        setSetupLink({ url: data.setupUrl, emailSent: Boolean(data.emailSent), emailError: data.emailError || null });
+        showToast(data.emailSent ? `Setup link emailed to ${selectedSeller.email}.` : 'Setup link created. Copy it and send it to the seller.');
+      } else showToast(data.error || 'Could not create a setup link.');
+    } catch {
+      /* authFetch handles 401 */
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openSeller = (s: AdminSeller) => {
     setSelectedSeller(s);
+    setSetupLink(null);
     setNewPassword('');
     setReason(s.statusReason || '');
     setCommission(String(s.commissionRate ?? 15));
@@ -251,22 +278,52 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
           </div>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className="admin-btn-secondary" style={okBtn} onClick={() => { setCreating(true); setView('sellers'); }}>
+          <button type="button" className="admin-btn-secondary" style={okBtn} onClick={() => { setSellerForm({ mode: 'create' }); setView('sellers'); }}>
             <Plus size={13} style={{ verticalAlign: '-2px' }} /> Create seller account
           </button>
+          <a href="/partner" target="_blank" rel="noreferrer" className="admin-btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}>
+            Partner request form <ExternalLink size={13} />
+          </a>
           <a href="/seller" target="_blank" rel="noreferrer" className="admin-btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}>
             Seller login page <ExternalLink size={13} />
           </a>
         </div>
       </div>
 
-      {creating && (
-        <CreateSellerForm
+      {sellerForm && (
+        <AdminSellerForm
+          key={sellerForm.mode === 'edit' ? `edit-${sellerForm.seller.id}` : `create-${sellerForm.applicationId || 'new'}`}
           authFetch={authFetch}
-          onClose={() => setCreating(false)}
-          onCreated={() => {
+          showToast={showToast}
+          mode={sellerForm.mode}
+          sellerId={sellerForm.mode === 'edit' ? sellerForm.seller.id : undefined}
+          initial={
+            sellerForm.mode === 'edit'
+              ? {
+                  email: sellerForm.seller.email,
+                  ownerName: sellerForm.seller.ownerName,
+                  businessName: sellerForm.seller.businessName,
+                  phone: sellerForm.seller.phone,
+                  addressLine: sellerForm.seller.addressLine,
+                  city: sellerForm.seller.city,
+                  state: sellerForm.seller.state,
+                  pincode: sellerForm.seller.pincode,
+                  gstin: sellerForm.seller.gstin || '',
+                  pan: sellerForm.seller.pan || '',
+                  description: sellerForm.seller.description || '',
+                  categories: sellerForm.seller.categories,
+                  commissionRate: String(sellerForm.seller.commissionRate ?? 15),
+                  logoUrl: sellerForm.seller.logoUrl || '',
+                }
+              : sellerForm.initial
+          }
+          applicationId={sellerForm.mode === 'create' ? sellerForm.applicationId : undefined}
+          applicationDocuments={sellerForm.mode === 'create' ? sellerForm.applicationDocuments : undefined}
+          onClose={() => setSellerForm(null)}
+          onSaved={() => {
             setSellerFilter('ALL');
             loadSellers();
+            setRequestsRefresh((n) => n + 1);
             onChanged?.();
           }}
         />
@@ -278,6 +335,9 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
         </button>
         <button type="button" className={`admin-tab-btn ${view === 'listings' ? 'active' : ''}`} onClick={() => setView('listings')}>
           Listing review
+        </button>
+        <button type="button" className={`admin-tab-btn ${view === 'requests' ? 'active' : ''}`} onClick={() => setView('requests')}>
+          Partner requests
         </button>
       </div>
 
@@ -341,7 +401,10 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
                 {sellers.map((s) => (
                   <tr key={s.id}>
                     <td>
-                      <div style={{ fontWeight: 700, color: '#fff' }}>{s.businessName}</div>
+                      <div style={{ fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {s.logoUrl && <img src={s.logoUrl} alt="" style={{ width: '22px', height: '22px', borderRadius: '6px', objectFit: 'cover' }} />}
+                        {s.businessName}
+                      </div>
                       <div style={{ fontSize: '11px', color: '#64748b' }}>
                         {[s.city, s.state].filter(Boolean).join(', ') || s.email} · joined {new Date(s.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                       </div>
@@ -377,6 +440,18 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
             </table>
           </div>
         </div>
+      )}
+
+      {view === 'requests' && (
+        <AdminPartnerRequests
+          authFetch={authFetch}
+          showToast={showToast}
+          refreshKey={requestsRefresh}
+          onCreateSeller={(r) => {
+            setSellerForm({ mode: 'create', initial: requestToSellerValues(r), applicationId: r.id, applicationDocuments: r.documents });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
       )}
 
       {view === 'listings' && (
@@ -489,6 +564,23 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
               </button>
             </div>
 
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <button
+                type="button"
+                className="admin-btn-secondary"
+                style={{ ...okBtn, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                onClick={() => {
+                  setSellerForm({ mode: 'edit', seller: selectedSeller });
+                  setSelectedSeller(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <Pencil size={13} /> Edit details, categories &amp; documents
+              </button>
+              <a href={`/store/${selectedSeller.storeSlug}`} target="_blank" rel="noreferrer" className="admin-btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}>
+                Public store <ExternalLink size={13} />
+              </a>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', fontSize: '12px', color: '#cbd5e1' }}>
               <Detail label="Owner" value={selectedSeller.ownerName} />
               <Detail label="Email" value={selectedSeller.email} />
@@ -542,11 +634,30 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
               )}
             </div>
             <p className="admin-panel-desc" style={{ marginTop: '10px' }}>
-              Suspending a seller hides all of their listings from the store immediately.
+              Suspending (deactivating) a seller hides all of their listings from the store immediately; reinstating brings them back.
             </p>
 
             <div style={{ borderTop: '1px solid #1e2638', marginTop: '16px', paddingTop: '14px' }}>
-              <div className="admin-input-label" style={{ marginBottom: '6px' }}>Set a new login password for this seller</div>
+              <div className="admin-input-label" style={{ marginBottom: '6px' }}>Login access</div>
+              <button type="button" className="admin-btn-secondary" disabled={busy} onClick={sendSetupLink} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Link2 size={13} /> Send a new password setup link
+              </button>
+              {setupLink && (
+                <div style={{ marginTop: '8px', fontSize: '12px', color: '#cbd5e1' }}>
+                  {setupLink.emailSent ? 'Emailed to the seller. ' : setupLink.emailError ? `${setupLink.emailError} ` : ''}
+                  One-time link (72 hours):
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+                    <input className="admin-input-field" style={{ ...smallInput, flex: 1 }} readOnly value={setupLink.url} onFocus={(e) => e.currentTarget.select()} />
+                    <button type="button" className="admin-btn-secondary" onClick={() => navigator.clipboard?.writeText(setupLink.url).then(() => showToast('Link copied.')).catch(() => undefined)} aria-label="Copy link">
+                      <Copy size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ borderTop: '1px solid #1e2638', marginTop: '16px', paddingTop: '14px' }}>
+              <div className="admin-input-label" style={{ marginBottom: '6px' }}>Or set a new login password for this seller</div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <input
                   className="admin-input-field"
@@ -580,128 +691,6 @@ function generatePassword(): string {
   const bytes = new Uint32Array(12);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-}
-
-function CreateSellerForm({
-  authFetch,
-  onClose,
-  onCreated,
-}: {
-  authFetch: Props['authFetch'];
-  onClose: () => void;
-  onCreated: () => void;
-}) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState(() => generatePassword());
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (password.length < 8) return setError('Password must be at least 8 characters.');
-    setBusy(true);
-    try {
-      const res = await authFetch('/api/admin/sellers', {
-        method: 'POST',
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-      const type = res.headers.get('content-type') || '';
-      const data: any = type.includes('application/json') ? await res.json() : {};
-      if (res.ok && data.success) {
-        setCreated({ email: email.trim().toLowerCase(), password });
-        onCreated();
-      } else if (res.status === 404) {
-        setError('The API server is running an old build without seller routes. Restart it (pnpm run dev:api) and try again.');
-      } else {
-        setError(data.error || `Could not create the seller (Error ${res.status}).`);
-      }
-    } catch {
-      /* authFetch signs out on 401 */
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const loginUrl = `${window.location.origin}/seller`;
-  const credentialsText = created
-    ? `Welcome to DUNGEONS!\n\nSeller login: ${loginUrl}\nEmail: ${created.email}\nPassword: ${created.password}\n\nAfter signing in, add your store name, phone and pickup address under "Profile & payouts", and change your password.`
-    : '';
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(credentialsText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked: admin can select the text manually */
-    }
-  };
-
-  if (created) {
-    return (
-      <div className="admin-panel-card" style={{ borderColor: 'rgba(16,185,129,0.4)' }}>
-        <h3 className="admin-panel-title" style={{ fontSize: '15px' }}>Seller account created</h3>
-        <p className="admin-panel-desc" style={{ marginBottom: '12px' }}>
-          Send these login details to the seller. The password is shown only now; you can set a new one later from the seller's Review dialog.
-        </p>
-        <pre style={{ whiteSpace: 'pre-wrap', background: '#080c16', border: '1px solid #1e2638', borderRadius: '10px', padding: '12px', fontSize: '12px', color: '#e2e8f0', userSelect: 'all' }}>{credentialsText}</pre>
-        <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
-          <button type="button" className="admin-btn-secondary" style={okBtn} onClick={copy}>
-            <Copy size={13} style={{ verticalAlign: '-2px' }} /> {copied ? 'Copied' : 'Copy login details'}
-          </button>
-          <button type="button" className="admin-btn-secondary" onClick={() => { setCreated(null); setEmail(''); setPassword(generatePassword()); }}>
-            Create another
-          </button>
-          <button type="button" className="admin-btn-secondary" onClick={onClose}>
-            Done
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: '6px' };
-
-  return (
-    <form onSubmit={submit} className="admin-panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-        <div>
-          <h3 className="admin-panel-title" style={{ fontSize: '15px' }}>Create seller account</h3>
-          <p className="admin-panel-desc">Just an email and a password. The seller adds their store name and other details after signing in. Every listing still needs your approval.</p>
-        </div>
-        <button type="button" className="admin-btn-secondary" onClick={onClose} aria-label="Close">
-          <X size={14} />
-        </button>
-      </div>
-      {error && <div style={{ color: '#fca5a5', fontSize: '13px' }}>{error}</div>}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-        <label className="admin-input-label" style={label}>
-          Seller login email
-          <input className="admin-input-field" style={smallInput} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
-        </label>
-        <label className="admin-input-label" style={label}>
-          Login password
-          <span style={{ display: 'flex', gap: '6px' }}>
-            <input className="admin-input-field" style={{ ...smallInput, flex: 1 }} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
-            <button type="button" className="admin-btn-secondary" onClick={() => setPassword(generatePassword())}>New</button>
-          </span>
-        </label>
-      </div>
-
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <button type="submit" className="admin-btn-secondary" style={okBtn} disabled={busy}>
-          {busy ? 'Creating…' : 'Create seller account'}
-        </button>
-        <button type="button" className="admin-btn-secondary" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
 }
 
 function Detail({ label, value }: { label: string; value: string }) {

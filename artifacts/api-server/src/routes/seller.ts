@@ -14,6 +14,29 @@ import { isAcceptableImageInput, uploadBase64ToCloudinary } from '../lib/cloudin
 import { isPosterCategory } from '../lib/pricing';
 import { round2, SELLABLE_CATEGORY_SLUGS, sellerEarnings, serializeSeller, slugify } from '../lib/marketplace';
 import { logger } from '../lib/logger';
+import { hashSecretToken } from '../lib/seller-documents';
+
+/** Sellers may only list in categories the admin assigned to them. Returns an error message or null. */
+function categoryNotAllowed(seller: Seller, category: string): string | null {
+  if (seller.categories.includes(category)) return null;
+  return seller.categories.length === 0
+    ? 'No categories are assigned to your store yet. Please contact DUNGEONS.'
+    : 'You are not allowed to sell in this category. Choose one of the categories assigned to your store.';
+}
+
+/** Seller logo (separate table). Null if not set or the table isn't created yet. */
+async function readSellerLogo(sellerId: string): Promise<string | null> {
+  try {
+    return (await prisma.sellerProfile.findUnique({ where: { sellerId } }))?.logoUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const SetupPasswordSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+});
 
 // ==============================================================================
 // MARKETPLACE SELLER PORTAL API  (/api/seller/*)
@@ -64,13 +87,11 @@ const ProfileUpdateSchema = z.object({
   businessName: z.preprocess(emptyToUndefined, z.string().trim().min(2).max(100).optional()),
   phone: z.preprocess(emptyToUndefined, z.string().transform(normalizePhone).refine((v) => PHONE_RE.test(v), 'Enter a valid 10-digit mobile number').optional()),
   description: z.preprocess(emptyToUndefined, z.string().trim().max(1000).optional()),
-  categories: z.array(categoryEnum).max(SELLABLE_CATEGORY_SLUGS.length).optional(),
+  // categories, GSTIN and PAN are managed by the admin only (not accepted here)
   addressLine: z.preprocess(emptyToUndefined, z.string().trim().min(5).max(300).optional()),
   city: z.preprocess(emptyToUndefined, z.string().trim().min(2).max(100).optional()),
   state: z.preprocess(emptyToUndefined, z.string().trim().min(2).max(100).optional()),
   pincode: z.preprocess(emptyToUndefined, z.string().trim().refine((v) => PINCODE_RE.test(v), 'Enter a valid 6-digit PIN code').optional()),
-  gstin: z.preprocess(emptyToUndefined, z.string().transform((v) => v.trim().toUpperCase()).refine((v) => GSTIN_RE.test(v), 'Invalid GSTIN').optional()),
-  pan: z.preprocess(emptyToUndefined, z.string().transform((v) => v.trim().toUpperCase()).refine((v) => PAN_RE.test(v), 'Invalid PAN').optional()),
   bankAccountName: z.preprocess(emptyToUndefined, z.string().trim().min(2).max(100).optional()),
   bankAccountNumber: z.preprocess(emptyToUndefined, z.string().trim().regex(/^\d{9,18}$/, 'Account number must be 9-18 digits').optional()),
   bankIfsc: z.preprocess(emptyToUndefined, z.string().transform((v) => v.trim().toUpperCase()).refine((v) => IFSC_RE.test(v), 'Invalid IFSC code').optional()),
@@ -184,6 +205,46 @@ router.post('/seller/register', (_req: Request, res: Response) => {
   });
 });
 
+/** GET /api/seller/setup/:token — check a password setup link before showing the form. */
+router.get('/seller/setup/:token', rateLimiter({ windowMs: 60 * 1000, maxRequests: 20 }), async (req: Request, res: Response) => {
+  try {
+    const record = await prisma.sellerSetupToken.findUnique({ where: { tokenHash: hashSecretToken(String(req.params.token)) } });
+    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+      return res.status(410).json({ success: false, error: 'This link has expired or was already used. Ask DUNGEONS for a new one.' });
+    }
+    const seller = await prisma.seller.findUnique({ where: { id: record.sellerId }, select: { email: true, businessName: true } });
+    if (!seller) return res.status(410).json({ success: false, error: 'This link is no longer valid.' });
+    return res.json({ success: true, email: seller.email, businessName: seller.businessName });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: 'Could not check this link.' });
+  }
+});
+
+/** POST /api/seller/setup — choose a password with a one-time link, then sign in. */
+router.post('/seller/setup', rateLimiter({ windowMs: 60 * 1000, maxRequests: 10 }), async (req: Request, res: Response) => {
+  if (!sellerAuthConfigured()) return notConfigured(res);
+  const parsed = SetupPasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+  try {
+    const tokenHash = hashSecretToken(parsed.data.token);
+    const record = await prisma.sellerSetupToken.findUnique({ where: { tokenHash } });
+    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+      return res.status(410).json({ success: false, error: 'This link has expired or was already used. Ask DUNGEONS for a new one.' });
+    }
+    // Mark used first so the same link can never set a password twice
+    const claimed = await prisma.sellerSetupToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: new Date() } });
+    if (claimed.count === 0) return res.status(410).json({ success: false, error: 'This link was already used.' });
+    const seller = await prisma.seller.update({ where: { id: record.sellerId }, data: { passwordHash: hashPassword(parsed.data.password) } });
+    await prisma.auditLog.create({
+      data: { action: 'SELLER_PASSWORD_SET_VIA_LINK', entity: 'Seller', entityId: seller.id, details: {}, ipAddress: clientIp(req) },
+    });
+    return res.json({ success: true, token: createSellerToken(seller.id, seller.email), seller: { ...serializeSeller(seller), logoUrl: await readSellerLogo(seller.id) } });
+  } catch (error: any) {
+    logger.error({ err: error }, 'seller setup failed');
+    return res.status(500).json({ success: false, error: 'Could not set your password. Please try again.' });
+  }
+});
+
 router.post('/seller/login', rateLimiter({ windowMs: 60 * 1000, maxRequests: 10 }), async (req: Request, res: Response) => {
   if (!sellerAuthConfigured()) return notConfigured(res);
   try {
@@ -223,7 +284,7 @@ router.get('/seller/me', requireSellerAuth, async (req: Request, res: Response) 
   try {
     const seller = await loadSeller(req, res);
     if (!seller) return;
-    return res.json({ success: true, seller: serializeSeller(seller) });
+    return res.json({ success: true, seller: { ...serializeSeller(seller), logoUrl: await readSellerLogo(seller.id) } });
   } catch (error) {
     return res.status(500).json({ success: false, error: 'Could not load your seller profile.' });
   }
@@ -237,7 +298,7 @@ router.put('/seller/me', requireSellerAuth, async (req: Request, res: Response) 
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
 
     const updated = await prisma.seller.update({ where: { id: seller.id }, data: parsed.data });
-    return res.json({ success: true, seller: serializeSeller(updated) });
+    return res.json({ success: true, seller: { ...serializeSeller(updated), logoUrl: await readSellerLogo(seller.id) } });
   } catch (error) {
     logger.error({ err: error }, 'Seller profile update failed');
     return res.status(500).json({ success: false, error: 'Could not update your profile.' });
@@ -294,7 +355,7 @@ router.get('/seller/dashboard', requireSellerAuth, async (req: Request, res: Res
 
     return res.json({
       success: true,
-      seller: serializeSeller(seller),
+      seller: { ...serializeSeller(seller), logoUrl: await readSellerLogo(seller.id) },
       stats: {
         listings: {
           total: listingGroups.reduce((a, g) => a + g._count._all, 0),
@@ -347,6 +408,27 @@ router.post('/seller/upload-image', requireSellerAuth, rateLimiter({ windowMs: 6
   }
 });
 
+/** PUT /api/seller/me/logo — shop logo shown on the public storefront. Send { image: null } to remove it. */
+router.put('/seller/me/logo', requireSellerAuth, rateLimiter({ windowMs: 60 * 1000, maxRequests: 10 }), async (req: Request, res: Response) => {
+  try {
+    const seller = await loadSeller(req, res);
+    if (!seller) return;
+    const { image } = req.body || {};
+    let logoUrl: string | null = null;
+    if (image !== null) {
+      if (typeof image !== 'string' || !image.startsWith('data:image') || !isAcceptableImageInput(image)) {
+        return res.status(400).json({ success: false, error: 'Please upload a PNG, JPEG or WEBP image under 8MB.' });
+      }
+      logoUrl = await uploadBase64ToCloudinary(image, `seller_logo_${seller.id}`);
+    }
+    await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, logoUrl }, update: { logoUrl } });
+    return res.json({ success: true, logoUrl });
+  } catch (error: any) {
+    if (error?.code === 'P2021' || error?.code === 'P2022') return res.status(503).json({ success: false, error: 'Logo upload is not available yet. Please try again later.' });
+    return res.status(502).json({ success: false, error: error?.message?.includes('upload') ? error.message : 'Could not save your logo.' });
+  }
+});
+
 function buildProductData(input: z.infer<typeof SellerProductSchema>) {
   const poster = isPosterCategory(input.category);
   let sizePrices: Record<string, number> | undefined;
@@ -385,6 +467,8 @@ router.post('/seller/products', requireSellerAuth, rateLimiter({ windowMs: 60 * 
     if (!seller) return;
     const parsed = SellerProductSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+    const notAllowed = categoryNotAllowed(seller, parsed.data.category);
+    if (notAllowed) return res.status(403).json({ success: false, error: notAllowed, code: 'CATEGORY_NOT_ASSIGNED' });
 
     const data = buildProductData(parsed.data);
     const images = await uploadImages(parsed.data.images, seller.id);
@@ -409,6 +493,8 @@ router.put('/seller/products/:id', requireSellerAuth, rateLimiter({ windowMs: 60
 
     const parsed = SellerProductSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
+    const notAllowed = categoryNotAllowed(seller, parsed.data.category);
+    if (notAllowed) return res.status(403).json({ success: false, error: notAllowed, code: 'CATEGORY_NOT_ASSIGNED' });
 
     const data = buildProductData(parsed.data);
     const images = await uploadImages(parsed.data.images, seller.id);

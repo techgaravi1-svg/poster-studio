@@ -12223,3 +12223,9 @@ button.desktop-nav-item:hover {
   justify-content: flex-start;
   justify-content: safe center;
 }
+
+/* Marketplace "Sold by" card: keep it on one line on small phones */
+.seller-info-card:hover { border-color: #94a3b8 !important; }
+@media (max-width: 380px) {
+  .seller-info-card-cta { display: none; }
+}

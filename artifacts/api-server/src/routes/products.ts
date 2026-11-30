@@ -129,6 +129,8 @@ router.get('/products/:slug', async (req: Request, res: Response) => {
 router.get('/stores/:storeSlug', async (req: Request, res: Response) => {
   try {
     const storeSlug = String(req.params.storeSlug).slice(0, 120);
+    // ?summary=1 is used by product pages for the "Sold by" card (no product list)
+    const summaryOnly = req.query.summary === '1';
     const seller = await prisma.seller.findFirst({
       where: { storeSlug, status: 'APPROVED' },
       select: { id: true, businessName: true, storeSlug: true, description: true, city: true, state: true, categories: true, approvedAt: true },
@@ -142,9 +144,17 @@ router.get('/stores/:storeSlug', async (req: Request, res: Response) => {
       include: { seller: PUBLIC_SELLER_SELECT },
     });
 
+    let logoUrl: string | null = null;
+    try {
+      logoUrl = (await prisma.sellerProfile.findUnique({ where: { sellerId: seller.id } }))?.logoUrl ?? null;
+    } catch {
+      /* seller_profiles table not created yet */
+    }
+
+    // Only public business info: never email, phone, GST/PAN, street address or bank details
     const { id: _id, ...publicSeller } = seller;
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
-    return res.json({ success: true, store: publicSeller, products });
+    return res.json({ success: true, store: { ...publicSeller, logoUrl, productCount: products.length }, products: summaryOnly ? [] : products });
   } catch (error) {
     return res.status(500).json({ success: false, error: 'Failed to fetch store' });
   }

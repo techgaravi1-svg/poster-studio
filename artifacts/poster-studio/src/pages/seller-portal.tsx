@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { CIRCLE_PRODUCT_CATEGORIES, posterCategories, transformDbProductToFrontend, type Product } from '@/lib/catalog';
 import { PARTNER_MAILTO_LINK, ProductCard } from '@/components/storefront';
+import { SELLER_CATEGORY_GROUPS, SELLER_CATEGORY_NAME } from '@/lib/seller-categories';
 import './seller-portal.css';
 
 // ==============================================================================
@@ -58,6 +59,7 @@ interface SellerProfile {
   status: SellerStatus;
   statusReason?: string | null;
   commissionRate: number;
+  logoUrl?: string | null;
 }
 
 interface SellerStats {
@@ -109,11 +111,8 @@ interface SellerOrderItem {
 }
 
 const POSTER_SLUGS = new Set(posterCategories.map((c) => c.slug));
-const CATEGORY_GROUPS = [
-  { label: 'Posters', items: posterCategories.map((c) => ({ slug: c.slug, name: c.name })) },
-  { label: 'Home & decor', items: CIRCLE_PRODUCT_CATEGORIES.map((c) => ({ slug: c.slug, name: c.name })) },
-];
-const CATEGORY_NAME: Record<string, string> = Object.fromEntries(CATEGORY_GROUPS.flatMap((g) => g.items.map((i) => [i.slug, i.name])));
+const CATEGORY_GROUPS = SELLER_CATEGORY_GROUPS;
+const CATEGORY_NAME: Record<string, string> = SELLER_CATEGORY_NAME;
 
 const inr = (n: number) => `₹${(Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -257,6 +256,14 @@ function CategoryChips({ value, onChange }: { value: string[]; onChange: (v: str
 // ==============================================================================
 
 export function SellerPortalPage() {
+  // One-time "set your password" link from the welcome email: /seller?setup=<token>
+  const [setupToken, setSetupToken] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('setup');
+    } catch {
+      return null;
+    }
+  });
   const [token, setToken] = useState<string | null>(() => {
     try {
       return localStorage.getItem(TOKEN_KEY);
@@ -309,6 +316,32 @@ export function SellerPortalPage() {
     setSeller(profile);
   };
 
+  if (setupToken) {
+    return (
+      <SetupPasswordPage
+        setupToken={setupToken}
+        onDone={(newToken, profile) => {
+          try {
+            window.history.replaceState(null, '', '/seller');
+          } catch {
+            /* ignore */
+          }
+          setSetupToken(null);
+          onAuthenticated(newToken, profile);
+          setBooting(false);
+        }}
+        onCancel={() => {
+          try {
+            window.history.replaceState(null, '', '/seller');
+          } catch {
+            /* ignore */
+          }
+          setSetupToken(null);
+        }}
+      />
+    );
+  }
+
   if (booting && !seller) {
     return (
       <main className="seller-scope flex min-h-[60vh] items-center justify-center">
@@ -325,6 +358,89 @@ export function SellerPortalPage() {
 // ------------------------------------------------------------------------------
 // Landing + auth
 // ------------------------------------------------------------------------------
+
+function SetupPasswordPage({
+  setupToken,
+  onDone,
+  onCancel,
+}: {
+  setupToken: string;
+  onDone: (token: string, seller: SellerProfile) => void;
+  onCancel: () => void;
+}) {
+  const [info, setInfo] = useState<{ email: string; businessName: string } | null>(null);
+  const [checkError, setCheckError] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    sellerApi(`/api/seller/setup/${encodeURIComponent(setupToken)}`).then((r) => {
+      if (!alive) return;
+      if (r.ok) setInfo({ email: r.data.email, businessName: r.data.businessName });
+      else setCheckError(r.data?.error || 'This link is not valid.');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [setupToken]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (password.length < 8) return setError('Use at least 8 characters.');
+    if (password !== confirm) return setError('The two passwords do not match.');
+    setBusy(true);
+    const r = await sellerApi('/api/seller/setup', { method: 'POST', body: { token: setupToken, password } });
+    setBusy(false);
+    if (r.ok) onDone(r.data.token, r.data.seller);
+    else setError(r.data?.error || 'Could not set your password.');
+  };
+
+  return (
+    <main className="seller-scope bg-[#f8f9fa] px-4 py-12 md:py-16">
+      <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-slate-900 px-3 py-1 text-xs font-bold tracking-wider text-white">
+          <Store size={14} /> DUNGEONS SELLER HUB
+        </span>
+        {!info && !checkError && (
+          <div className="flex justify-center py-10">
+            <Loader2 className="animate-spin text-slate-400" />
+          </div>
+        )}
+        {checkError && (
+          <div className="mt-5 flex flex-col gap-4">
+            <h1 className="text-xl font-black text-slate-900">Link not valid</h1>
+            <ErrorBox message={checkError} />
+            <button type="button" className={btnGhost} onClick={onCancel}>Go to seller login</button>
+          </div>
+        )}
+        {info && (
+          <form onSubmit={submit} className="mt-5 flex flex-col gap-4">
+            <div>
+              <h1 className="text-xl font-black text-slate-900">Set your password</h1>
+              <p className="mt-1 text-sm text-slate-600">
+                Welcome{info.businessName ? `, ${info.businessName}` : ''}! Your login ID is <b>{info.email}</b>.
+              </p>
+            </div>
+            <ErrorBox message={error} />
+            <Field label="New password" hint="At least 8 characters">
+              <input className={inputCls} type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </Field>
+            <Field label="Confirm password">
+              <input className={inputCls} type="password" autoComplete="new-password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </Field>
+            <button type="submit" className={btnPrimary} disabled={busy}>
+              {busy && <Loader2 size={16} className="animate-spin" />} Save password &amp; open dashboard
+            </button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
 
 function SellerLanding({ onAuthenticated }: { onAuthenticated: (token: string, seller: SellerProfile) => void }) {
   return (
@@ -343,9 +459,14 @@ function SellerLanding({ onAuthenticated }: { onAuthenticated: (token: string, s
             <p className="mt-1 text-xs text-slate-600">
               Send us your brand and product details. After we review them, our team will create your seller account and email you the login details.
             </p>
-            <a href={PARTNER_MAILTO_LINK} className={`${btnGhost} mt-3`}>
-              <Mail size={15} /> Partner With Us — Send Details
-            </a>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Link href="/partner" className={btnGhost}>
+                <Store size={15} /> Partner With Us — Apply
+              </Link>
+              <a href={PARTNER_MAILTO_LINK} className="text-xs font-semibold text-slate-500 underline">
+                <Mail size={12} className="inline" /> or email us
+              </a>
+            </div>
           </div>
         </div>
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-8">
@@ -428,9 +549,13 @@ function SellerDashboard({
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <Store size={20} />
-            </div>
+            {seller.logoUrl ? (
+              <img src={seller.logoUrl} alt="" className="h-11 w-11 rounded-xl border border-slate-200 bg-white object-cover" />
+            ) : (
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
+                <Store size={20} />
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-black text-slate-900">{seller.businessName}</h1>
@@ -467,7 +592,7 @@ function SellerDashboard({
       <div className="mx-auto mt-6 flex max-w-6xl flex-col gap-6 px-4">
         <StatusBanner seller={seller} />
         {tab === 'overview' && <OverviewTab stats={stats} seller={seller} goTo={setTab} />}
-        {tab === 'listings' && <ListingsTab token={token} approved={approved} onChanged={onRefresh} />}
+        {tab === 'listings' && <ListingsTab token={token} approved={approved} allowedCategories={seller.categories} onChanged={onRefresh} />}
         {tab === 'orders' && <OrdersTab token={token} onChanged={onRefresh} />}
         {tab === 'profile' && <ProfileTab token={token} seller={seller} onSellerUpdated={onSellerUpdated} />}
       </div>
@@ -562,7 +687,8 @@ function OverviewTab({ stats, seller, goTo }: { stats: SellerStats | null; selle
 // Listings
 // ------------------------------------------------------------------------------
 
-function ListingsTab({ token, approved, onChanged }: { token: string; approved: boolean; onChanged: () => void }) {
+function ListingsTab({ token, approved, allowedCategories, onChanged }: { token: string; approved: boolean; allowedCategories: string[]; onChanged: () => void }) {
+  const canAdd = approved && allowedCategories.length > 0;
   const [items, setItems] = useState<SellerListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -595,6 +721,7 @@ function ListingsTab({ token, approved, onChanged }: { token: string; approved: 
     return (
       <ListingForm
         token={token}
+        allowedCategories={allowedCategories}
         listing={editing === 'new' ? null : editing}
         onCancel={() => setEditing(null)}
         onSaved={(msg) => {
@@ -611,9 +738,15 @@ function ListingsTab({ token, approved, onChanged }: { token: string; approved: 
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-black text-slate-900">Your listings</h2>
-        <button type="button" className={btnPrimary} disabled={!approved} onClick={() => setEditing('new')} title={approved ? undefined : 'Available once your account is approved'}>
+        <button type="button" className={btnPrimary} disabled={!canAdd} onClick={() => setEditing('new')} title={canAdd ? undefined : approved ? 'No categories assigned yet' : 'Available once your account is approved'}>
           <Plus size={16} /> Add listing
         </button>
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+        <span className="font-bold text-slate-800">Your categories: </span>
+        {allowedCategories.length > 0
+          ? allowedCategories.map((c) => CATEGORY_NAME[c] || c).join(', ')
+          : 'None assigned yet. Contact DUNGEONS to get categories assigned before adding products.'}
       </div>
       {!approved && <p className="text-sm text-slate-500">You can add listings once your seller account is approved.</p>}
       {notice && (
@@ -678,11 +811,13 @@ function ListingsTab({ token, approved, onChanged }: { token: string; approved: 
 
 function ListingForm({
   token,
+  allowedCategories,
   listing,
   onCancel,
   onSaved,
 }: {
   token: string;
+  allowedCategories: string[];
   listing: SellerListing | null;
   onCancel: () => void;
   onSaved: (msg: string) => void;
@@ -706,6 +841,9 @@ function ListingForm({
 
   const isPoster = POSTER_SLUGS.has(category);
   const base = Number(price) || 0;
+  // Only the categories the admin assigned to this seller can be chosen
+  const categoryGroups = CATEGORY_GROUPS.map((g) => ({ ...g, items: g.items.filter((c) => allowedCategories.includes(c.slug)) })).filter((g) => g.items.length > 0);
+  const categoryLocked = Boolean(listing && !allowedCategories.includes(listing.category));
 
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).slice(0, 6 - images.length);
@@ -730,6 +868,7 @@ function ListingForm({
     e.preventDefault();
     setError('');
     if (!category) return setError('Choose a category.');
+    if (!allowedCategories.includes(category)) return setError('This category is not assigned to your store. Choose one of your categories.');
     if (images.length === 0) return setError('Add at least one product photo.');
     if (!(base > 0)) return setError('Enter a valid price.');
 
@@ -812,10 +951,15 @@ function ListingForm({
             <input className={inputCls} required minLength={3} maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Arched Wavy Wall Mirror | 24 x 36 in" />
           </Field>
         </div>
-        <Field label="Category">
+        <Field label="Category" hint={categoryLocked ? 'This category is no longer assigned to your store. Choose another to resubmit.' : 'Only the categories assigned to your store are shown'}>
           <select className={inputCls} required value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Choose a category</option>
-            {CATEGORY_GROUPS.map((g) => (
+            {categoryLocked && listing && (
+              <option value={listing.category} disabled>
+                {(CATEGORY_NAME[listing.category] || listing.category) + ' (not assigned)'}
+              </option>
+            )}
+            {categoryGroups.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {g.items.map((c) => (
                   <option key={c.slug} value={c.slug}>
@@ -1048,14 +1192,38 @@ function ProfileTab({ token, seller, onSellerUpdated }: { token: string; seller:
     city: seller.city,
     state: seller.state,
     pincode: seller.pincode,
-    gstin: seller.gstin || '',
-    pan: seller.pan || '',
     bankAccountName: seller.bankAccountName || '',
     bankAccountNumber: '',
     bankIfsc: seller.bankIfsc || '',
     upiId: seller.upiId || '',
-    categories: seller.categories,
   });
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoMsg, setLogoMsg] = useState('');
+  const logoRef = useRef<HTMLInputElement>(null);
+  const uploadLogo = async (file?: File | null) => {
+    if (!file) return;
+    setLogoMsg('');
+    setLogoBusy(true);
+    try {
+      const image = await compressImage(file, 600, 0.9);
+      const r = await sellerApi('/api/seller/me/logo', { method: 'PUT', token, body: { image } });
+      if (r.ok) {
+        onSellerUpdated({ ...seller, logoUrl: r.data.logoUrl });
+        setLogoMsg('Logo updated.');
+      } else setLogoMsg(r.data?.error || 'Could not upload the logo.');
+    } catch (err: any) {
+      setLogoMsg(err?.message || 'Could not upload the logo.');
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+  const removeLogo = async () => {
+    setLogoBusy(true);
+    const r = await sellerApi('/api/seller/me/logo', { method: 'PUT', token, body: { image: null } });
+    setLogoBusy(false);
+    if (r.ok) onSellerUpdated({ ...seller, logoUrl: null });
+    else setLogoMsg(r.data?.error || 'Could not remove the logo.');
+  };
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1102,13 +1270,22 @@ function ProfileTab({ token, seller, onSellerUpdated }: { token: string; seller:
           <Field label="City"><input className={inputCls} value={f.city} onChange={set('city')} /></Field>
           <Field label="State"><input className={inputCls} value={f.state} onChange={set('state')} /></Field>
           <Field label="PIN code"><input className={inputCls} value={f.pincode} onChange={set('pincode')} /></Field>
-          <Field label="GSTIN"><input className={`${inputCls} uppercase`} value={f.gstin} onChange={set('gstin')} /></Field>
-          <Field label="PAN"><input className={`${inputCls} uppercase`} value={f.pan} onChange={set('pan')} /></Field>
+          <Field label="GSTIN" hint="Managed by DUNGEONS. Contact support to change it."><input className={`${inputCls} bg-slate-50`} value={seller.gstin || 'Not provided'} disabled /></Field>
+          <Field label="PAN" hint="Managed by DUNGEONS. Contact support to change it."><input className={`${inputCls} bg-slate-50`} value={seller.pan || 'Not provided'} disabled /></Field>
           <div className="sm:col-span-2"><Field label="About your business"><textarea className={`${inputCls} h-24 py-2`} value={f.description} onChange={set('description')} /></Field></div>
         </div>
         <div>
-          <div className="mb-2 text-xs font-semibold text-slate-700">Categories</div>
-          <CategoryChips value={f.categories} onChange={(categories) => setF((p) => ({ ...p, categories }))} />
+          <div className="mb-2 text-xs font-semibold text-slate-700">Categories you can sell in</div>
+          <div className="flex flex-wrap gap-2">
+            {seller.categories.length > 0 ? (
+              seller.categories.map((c) => (
+                <span key={c} className="rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">{CATEGORY_NAME[c] || c}</span>
+              ))
+            ) : (
+              <span className="text-xs text-slate-500">None assigned yet.</span>
+            )}
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-500">Assigned by the DUNGEONS team. Contact support to sell in more categories.</p>
         </div>
 
         <h3 className="pt-2 text-base font-black text-slate-900">Payout details</h3>
@@ -1127,6 +1304,27 @@ function ProfileTab({ token, seller, onSellerUpdated }: { token: string; seller:
       </form>
 
       <div className="flex flex-col gap-4">
+        <div className="rounded-3xl border border-slate-200 bg-white p-5">
+          <div className="text-sm font-black text-slate-900">Shop logo</div>
+          <p className="mt-1 text-xs text-slate-500">Shown on your public store page and product pages.</p>
+          <div className="mt-3 flex items-center gap-3">
+            {seller.logoUrl ? (
+              <img src={seller.logoUrl} alt="Shop logo" className="h-16 w-16 rounded-2xl border border-slate-200 object-cover" />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><Store size={24} /></div>
+            )}
+            <div className="flex flex-col gap-2">
+              <button type="button" className={btnGhost} disabled={logoBusy} onClick={() => logoRef.current?.click()}>
+                {logoBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />} {seller.logoUrl ? 'Change' : 'Upload'}
+              </button>
+              {seller.logoUrl && (
+                <button type="button" className="text-xs font-semibold text-red-600" disabled={logoBusy} onClick={removeLogo}>Remove</button>
+              )}
+            </div>
+            <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { uploadLogo(e.target.files?.[0]); e.target.value = ''; }} />
+          </div>
+          {logoMsg && <p className="mt-2 text-xs font-semibold text-slate-700">{logoMsg}</p>}
+        </div>
         <div className="rounded-3xl border border-slate-200 bg-white p-5">
           <div className="text-xs font-semibold text-slate-500">Your commission</div>
           <div className="mt-1 text-3xl font-black text-slate-900">{seller.commissionRate}%</div>
@@ -1174,8 +1372,13 @@ export function SellerStorePage() {
   }, [params.slug]);
 
   const categories = useMemo(
-    () => Array.from(new Set(state.products.map((p) => CATEGORY_NAME[p.collection] || p.category))).slice(0, 8),
+    () => Array.from(new Set(state.products.map((p) => CATEGORY_NAME[p.collection] || p.category))).slice(0, 12),
     [state.products],
+  );
+  const [activeCat, setActiveCat] = useState('All');
+  const visibleProducts = useMemo(
+    () => (activeCat === 'All' ? state.products : state.products.filter((p) => (CATEGORY_NAME[p.collection] || p.category) === activeCat)),
+    [state.products, activeCat],
   );
 
   if (state.loading) {
@@ -1202,24 +1405,48 @@ export function SellerStorePage() {
   return (
     <main className="seller-scope bg-[#f8f9fa] pb-16">
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Seller on DUNGEONS</span>
-          <h1 className="text-2xl font-black text-slate-900 md:text-3xl">{state.store.businessName}</h1>
-          <p className="text-sm text-slate-600">
-            {[state.store.city, state.store.state].filter(Boolean).join(', ')}
-            {state.store.city || state.store.state ? ' · ' : ''}
-            {state.products.length} product{state.products.length === 1 ? '' : 's'}
-            {categories.length > 0 && ` · ${categories.join(', ')}`}
-          </p>
-          {state.store.description && <p className="max-w-3xl whitespace-pre-wrap text-sm text-slate-700">{state.store.description}</p>}
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-center">
+          {state.store.logoUrl ? (
+            <img src={state.store.logoUrl} alt={`${state.store.businessName} logo`} className="h-20 w-20 shrink-0 rounded-2xl border border-slate-200 bg-white object-cover md:h-24 md:w-24" />
+          ) : (
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-3xl font-black text-white md:h-24 md:w-24">
+              {String(state.store.businessName || 'S').trim().charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Seller on DUNGEONS</span>
+            <h1 className="text-2xl font-black text-slate-900 md:text-3xl">{state.store.businessName}</h1>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+              {(state.store.city || state.store.state) && <span>📍 {[state.store.city, state.store.state].filter(Boolean).join(', ')}</span>}
+              <span>{state.products.length} product{state.products.length === 1 ? '' : 's'}</span>
+              {state.store.approvedAt && <span>Selling since {new Date(state.store.approvedAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>}
+            </p>
+            {state.store.description && <p className="max-w-3xl whitespace-pre-wrap text-sm text-slate-700">{state.store.description}</p>}
+          </div>
         </div>
+        {categories.length > 1 && (
+          <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by category">
+            {['All', ...categories].map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={activeCat === c}
+                onClick={() => setActiveCat(c)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${activeCat === c ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-500'}`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
       <section className="mx-auto max-w-6xl px-4 pt-8">
-        {state.products.length === 0 ? (
+        {visibleProducts.length === 0 ? (
           <p className="py-16 text-center text-sm text-slate-500">This seller has no products listed right now.</p>
         ) : (
           <div className="collection-grid-container four-col-laptop-grid">
-            {state.products.map((p) => (
+            {visibleProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>

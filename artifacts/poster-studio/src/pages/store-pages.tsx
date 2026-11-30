@@ -47,6 +47,7 @@ import {
   Store,
   Mail,
 } from 'lucide-react';
+import { fetchProductDetails, getDefaultProductDetails, type ProductDetails } from '@/lib/product-details';
 import { collections, formatPrice, getProduct, transformDbProductToFrontend, getWallArtSizes, isWallArtCategory, WALL_ART_DISPLAY_SIZES, WALL_ART_FRAME_COLORS, CUSTOM_WALL_ART_FRAME_COLORS, getAvailableSizes, getFrameColors, getFrameImages, getDefaultSize, WALL_ART_CATEGORIES, getWallArtCategory, getWallArtCategoryList, type WallArtFrameColor, getProductStock, getProductSizePrice, getProductSizeComparePrice, getProductTierRank, products, searchProducts, storeCategories, getStoreCategories, useStoreCategories, useLiveProducts, useLiveProductsWithStatus, optimizeCloudinary, getDynamicPosterCategories, isPosterCategory, type DynamicPosterCategory, type PosterSize, type Product, type Orientation, type StoreCategory } from '@/lib/catalog';
 import { cartTotals, makeOrder, store, useStore, type CartItem, type DemoOrder } from '@/lib/store';
 import { PosterArt, ProductCard, ProductCardSkeleton, Toast, PARTNER_MAILTO_LINK } from '@/components/storefront';
@@ -112,6 +113,48 @@ function SizeChartModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Sold by" card on product pages: public shop info only, links to the seller's storefront. */
+function SellerInfoCard({ slug, name }: { slug: string; name: string }) {
+  const [info, setInfo] = useState<{ logoUrl?: string | null; city?: string; state?: string; description?: string | null; productCount?: number; approvedAt?: string | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/stores/${encodeURIComponent(slug)}?summary=1`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive && d?.success && d.store) setInfo(d.store); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [slug]);
+  const location = [info?.city, info?.state].filter(Boolean).join(', ');
+  return (
+    <Link
+      href={`/store/${slug}`}
+      className="seller-info-card"
+      style={{ display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '12px 14px', margin: '14px 0', background: '#ffffff', textDecoration: 'none', color: 'inherit' }}
+      aria-label={`Visit ${name}'s store`}
+    >
+      {info?.logoUrl ? (
+        <img src={optimizeCloudinary(info.logoUrl, 120, 85)} alt="" width="48" height="48" style={{ width: '48px', height: '48px', borderRadius: '12px', objectFit: 'cover', border: '1px solid #e2e8f0', flexShrink: 0 }} />
+      ) : (
+        <span style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#0f172a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '20px', flexShrink: 0 }}>
+          {name.trim().charAt(0).toUpperCase()}
+        </span>
+      )}
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <span style={{ fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.08em', color: '#64748b', textTransform: 'uppercase' }}>Sold by</span>
+        <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        <span style={{ fontSize: '12px', color: '#64748b', display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center' }}>
+          {location && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><MapPin size={12} /> {location}</span>}
+          {typeof info?.productCount === 'number' && <span>{info.productCount} product{info.productCount === 1 ? '' : 's'}</span>}
+          {info?.approvedAt && <span>Seller since {new Date(info.approvedAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>}
+        </span>
+      </span>
+      <span style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+        <Store size={14} /> <span className="seller-info-card-cta">Visit store</span> <ChevronRight size={14} />
+      </span>
+    </Link>
   );
 }
 
@@ -901,7 +944,7 @@ export function CollectionPage({ bestsellers = false }: { bestsellers?: boolean;
     const seen = new Set(list.map((c) => c.slug));
     liveProducts.forEach((p) => {
       const pCat = p.category?.trim();
-      if (pCat) {
+      if (pCat && isPosterCategory(pCat)) {
         const slug = pCat.toLowerCase().replace(/ & /g, '-').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         if (slug && !seen.has(slug)) {
           list.push({ slug, label: pCat });
@@ -965,12 +1008,19 @@ export function CollectionPage({ bestsellers = false }: { bestsellers?: boolean;
         list = list.filter((p) => getWallArtCategory(p) === activeWallArtCat);
       }
     } else if (activePosterSubSlug === 'bestsellers') {
-      list = liveProducts.filter((p) => p.bestseller);
+      // Best Selling Posters: posters only (wall art, bean bags, flags... have their own pages)
+      list = liveProducts.filter((p) => {
+        if (!p.bestseller) return false;
+        const cat = normalizeCat(p.category);
+        const col = normalizeCat(p.collection);
+        return isPosterCategory(p.category) && !otherCircleSlugs.has(cat) && !otherCircleSlugs.has(col);
+      });
     } else if (activePosterSubSlug !== 'all') {
       const targetSlug = activePosterSubSlug.toLowerCase();
       list = liveProducts.filter((p) => {
         const cat = normalizeCat(p.category);
         const col = normalizeCat(p.collection);
+        if (!isPosterCategory(p.category) || otherCircleSlugs.has(cat) || otherCircleSlugs.has(col)) return false;
         if (col === targetSlug || cat === targetSlug) return true;
         if (Array.isArray(p.tags) && p.tags.some((t) => typeof t === 'string' && normalizeCat(t) === targetSlug)) {
           return true;
@@ -1457,7 +1507,10 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   };
 
   const similarProducts = useMemo(() => {
-    const list = liveProducts.filter((p) => p.id !== product.id);
+    // Same kind only: posters with posters, wall art with wall art, other products with other products
+    const kindOf = (p: Product) => (isWallArtCategory(p.category) ? 'wall-art' : isPosterCategory(p.category) ? 'poster' : 'product');
+    const kind = kindOf(product);
+    const list = liveProducts.filter((p) => p.id !== product.id && kindOf(p) === kind);
     const sameCategory = list.filter((p) => p.category === product.category || p.collection === product.collection);
     const others = list.filter((p) => p.category !== product.category && p.collection !== product.collection);
     return [...sameCategory, ...others].slice(0, 6);
@@ -1468,6 +1521,21 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   };
 
   const isPoster = isPosterCategory(product.category);
+
+  // Features / Important Notes / Shipping written by the admin for this product.
+  // Until the admin saves some, the standard text for posters or other products is shown.
+  const [savedDetails, setSavedDetails] = useState<ProductDetails | null>(null);
+  const [detailsReady, setDetailsReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetchProductDetails(product.id).then((d) => {
+      if (cancelled) return;
+      setSavedDetails(d);
+      setDetailsReady(true);
+    });
+    return () => { cancelled = true; };
+  }, [product.id]);
+  const pageDetails: ProductDetails = savedDetails || (detailsReady ? getDefaultProductDetails(isPoster) : { features: [], notes: [], shipping: [] });
 
   const availableStock = typeof product.stock === 'number' && !isNaN(product.stock)
     ? Math.max(0, product.stock)
@@ -1719,20 +1787,7 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
               })}
             </div>
           </>
-        ) : (
-          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 16px', margin: '14px 0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '18px' }}>✨</span>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>Standard Product Unit</div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>Crafted to design specifications • Ready to ship across India</div>
-              </div>
-            </div>
-            <span style={{ fontSize: '11px', fontWeight: 800, background: '#ecfdf5', color: '#059669', padding: '3px 9px', borderRadius: '9999px', border: '1px solid #a7f3d0' }}>
-              IN STOCK
-            </span>
-          </div>
-        )}
+        ) : null}
 
         {/* 4. QUANTITY STEPPER & ADD TO CART & WISHLIST */}
         <div className="quantity-and-add-row">
@@ -1807,9 +1862,13 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
         {/* 6. PAYMENT TRUST BADGES */}
         <PaymentTrustBadges />
 
-        {/* 7. ACCORDIONS (PRODUCT FEATURES, IMPORTANT NOTES, SHIPPING) */}
+        {/* 6b. SELLER CARD (marketplace products only) */}
+        {product.soldBy && <SellerInfoCard slug={product.soldBy.slug} name={product.soldBy.name} />}
+
+        {/* 7. ACCORDIONS (PRODUCT FEATURES, IMPORTANT NOTES, SHIPPING): text written by the admin */}
         <div className="product-accordions-wrap">
           {/* ACCORDION 1: PRODUCT FEATURES */}
+          {((product.description && product.description.trim().length > 0) || pageDetails.features.length > 0) && (
           <div className="accordion-block">
             <button
               type="button"
@@ -1827,54 +1886,19 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
                     <p>{product.description}</p>
                   </div>
                 )}
-                {isPoster ? (
-                  <>
-                    <div className="feature-item">
-                      <strong>Premium Matte Finish</strong>
-                      <p>Sharp, vibrant, and stunning under any light, perfect for showcasing every detail.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Archival Matte Paper</strong>
-                      <p>Extra-thick, durable, and premium-grade for a high-quality, luxury feel.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Vivid Colors</strong>
-                      <p>High-quality printing ensures rich tones, crisp details, and long-lasting vibrancy.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Made to Last</strong>
-                      <p>Designed for luxury, style, and durability so your poster stays looking new for years.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Ready for Framing</strong>
-                      <p>Sized to fit standard frames perfectly, giving you a clean, professional display.</p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="feature-item">
-                      <strong>Artisanal Luxury Craftsmanship</strong>
-                      <p>Engineered using premium grade materials, built to elevate any room or living space.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Quality Inspected &amp; Tested</strong>
-                      <p>Individually inspected for flawless structural integrity, seamless joints, and premium finish.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Ready to Display &amp; Setup</strong>
-                      <p>Arrives with required mounting hardware, anchors, or fixtures where applicable for quick installation.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Eco-Conscious Durability</strong>
-                      <p>Built for long-lasting everyday enjoyment with fade-resistant and scratch-resistant surfaces.</p>
-                    </div>
-                  </>
-                )}
+                {pageDetails.features.map((item, idx) => (
+                  <div className="feature-item" key={`f-${idx}`}>
+                    {item.title && <strong>{item.title}</strong>}
+                    {item.text && <p>{item.text}</p>}
+                  </div>
+                ))}
               </div>
             )}
           </div>
+          )}
 
           {/* ACCORDION 2: IMPORTANT NOTES */}
+          {pageDetails.notes.length > 0 && (
           <div className="accordion-block">
             <button
               type="button"
@@ -1886,34 +1910,19 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
             </button>
             {openAccordion === 'notes' && (
               <div className="accordion-inner-content">
-                {isPoster ? (
-                  <>
-                    <div className="feature-item">
-                      <strong>No Adhesive Included</strong>
-                      <p>Posters do not come with stickers or glue. Please use your own double-sided tape, poster glue, or wall-safe mounting solution.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Frames Not Included</strong>
-                      <p>Posters are sold unframed, but they are fully ready for framing for a polished, gallery-style finish.</p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="feature-item">
-                      <strong>Transit Protection Guarantee</strong>
-                      <p>All items are securely boxed and transit-insured. In the rare event of transit damage, we provide an immediate free replacement.</p>
-                    </div>
-                    <div className="feature-item">
-                      <strong>Natural Finishing &amp; Color</strong>
-                      <p>Crafted finishes and ambient display lighting may introduce subtle, beautiful artisanal variations.</p>
-                    </div>
-                  </>
-                )}
+                {pageDetails.notes.map((item, idx) => (
+                  <div className="feature-item" key={`n-${idx}`}>
+                    {item.title && <strong>{item.title}</strong>}
+                    {item.text && <p>{item.text}</p>}
+                  </div>
+                ))}
               </div>
             )}
           </div>
+          )}
 
           {/* ACCORDION 3: SHIPPING */}
+          {pageDetails.shipping.length > 0 && (
           <div className="accordion-block">
             <button
               type="button"
@@ -1925,32 +1934,32 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
             </button>
             {openAccordion === 'shipping' && (
               <div className="accordion-inner-content">
-                <div className="feature-item">
-                  <strong>Order Dispatchment</strong>
-                  <p>Orders are processed within 1–2 business days after order confirmation.</p>
-                </div>
-                <div className="feature-item">
-                  <strong>Delivery Timeline</strong>
-                  <p>Standard delivery within India takes 7–8 business days (may vary depending on courier and location).</p>
-                </div>
+                {pageDetails.shipping.map((item, idx) => (
+                  <div className="feature-item" key={`s-${idx}`}>
+                    {item.title && <strong>{item.title}</strong>}
+                    {item.text && <p>{item.text}</p>}
+                  </div>
+                ))}
               </div>
             )}
           </div>
-
-
+          )}
         </div>
 
 
 
-        {/* 9. NOTICE HIGHLIGHT BOX (posters only; wall art ships ready to hang) */}
-        {!isWallArtCategory(product.category) && (
-        <div className="notice-highlight-card">
-          <h4 className="notice-card-title">No Adhesive Included</h4>
-          <p className="notice-card-desc">
-            Posters do not come with stickers or glue. Please use your own double-sided tape, poster glue, or wall-safe mounting solution.
-          </p>
-        </div>
-        )}
+        {/* 9. NOTICE HIGHLIGHT BOX: repeats the admin's "adhesive" note (posters only) */}
+        {(() => {
+          if (!isPoster || isWallArtCategory(product.category)) return null;
+          const notice = pageDetails.notes.find((n) => /adhesive/i.test(n.title));
+          if (!notice) return null;
+          return (
+            <div className="notice-highlight-card">
+              <h4 className="notice-card-title">{notice.title}</h4>
+              {notice.text && <p className="notice-card-desc">{notice.text}</p>}
+            </div>
+          );
+        })()}
       </section>
     </div>
 
@@ -4483,14 +4492,14 @@ export function AccountPage() {
         <p className="partner-card-body">
           Dungeons is an up-and-coming home decor e-commerce platform bringing together unique, creative and eye-catching products to help people make their spaces truly their own. We&apos;re expanding our collection and looking to partner with retailers, independent brands, artists and businesses who have something interesting to offer.
         </p>
-        <a
-          href={PARTNER_MAILTO_LINK}
+        <Link
+          href="/partner"
           className="btn-partner-email-cta"
-          title="Send your brand & product details to our official email"
+          title="Send your shop details and documents to become a DUNGEONS seller"
         >
           <Mail size={16} />
           <span>Partner With Us — Send Details</span>
-        </a>
+        </Link>
       </div>
     </main>
   );

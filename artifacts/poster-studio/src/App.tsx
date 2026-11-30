@@ -24,6 +24,7 @@ import {
 const AdminDashboardPage = lazy(() => import('@/pages/admin-page').then((m) => ({ default: m.AdminDashboardPage })));
 const SellerPortalPage = lazy(() => import('@/pages/seller-portal').then((m) => ({ default: m.SellerPortalPage })));
 const SellerStorePage = lazy(() => import('@/pages/seller-portal').then((m) => ({ default: m.SellerStorePage })));
+const PartnerRequestPage = lazy(() => import('@/pages/partner-request-page').then((m) => ({ default: m.PartnerRequestPage })));
 const AddressesPage = lazy(() => import('@/pages/addresses-page').then((m) => ({ default: m.AddressesPage })));
 const FaqPage = lazy(() => import('@/pages/policy-pages').then((m) => ({ default: m.FaqPage })));
 const TermsPage = lazy(() => import('@/pages/policy-pages').then((m) => ({ default: m.TermsPage })));
@@ -92,6 +93,12 @@ function Router() {
               </Route>
               <Route path="/sell">
                 <PageSuspense><SellerPortalPage /></PageSuspense>
+              </Route>
+              <Route path="/partner">
+                <PageSuspense><PartnerRequestPage /></PageSuspense>
+              </Route>
+              <Route path="/partner-with-us">
+                <PageSuspense><PartnerRequestPage /></PageSuspense>
               </Route>
               <Route path="/store/:slug">
                 <PageSuspense><SellerStorePage /></PageSuspense>

@@ -448,8 +448,8 @@ function MenuDrawer({
             </Link>
           </div>
           <div className="menu-partner-row">
-            <a
-              href={PARTNER_MAILTO_LINK}
+            <Link
+              href="/partner"
               className="btn-partner-action"
               onClick={onClose}
               title="Partner with us — Sell your home decor & art products on Dungeons"
@@ -457,7 +457,7 @@ function MenuDrawer({
               <Store size={15} />
               <span>Partner With Us</span>
               <span className="partner-chip-new">RETAIL</span>
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -683,15 +683,15 @@ export function Header() {
                       <Heart size={16} />
                       <span>Wishlist</span>
                     </Link>
-                    <a
-                      href={PARTNER_MAILTO_LINK}
+                    <Link
+                      href="/partner"
                       className="account-dropdown-row partner-dropdown-row"
                       title="Partner with us — Sell your home decor & art products on Dungeons"
                     >
                       <Store size={16} />
                       <span>Partner With Us</span>
                       <span className="partner-chip-new">RETAIL</span>
-                    </a>
+                    </Link>
                     <a href="mailto:dungeons.support@gmail.com" className="account-dropdown-row">
                       <Headphones size={16} />
                       <span>Customer Support</span>
@@ -919,14 +919,14 @@ export function Footer() {
                 </a>
               </div>
               <div className="footer-partner-badge-wrap">
-                <a
-                  href={PARTNER_MAILTO_LINK}
+                <Link
+                  href="/partner"
                   className="footer-partner-pill-btn"
                   title="Partner with us — Sell your home decor & art products on Dungeons"
                 >
                   <Store size={14} />
                   <span>Partner With Us</span>
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -937,13 +937,13 @@ export function Footer() {
             <ul className="footer-links-list">
               <li><Link href="/account/orders">Track your order</Link></li>
               <li>
-                <a
-                  href={PARTNER_MAILTO_LINK}
+                <Link
+                  href="/partner"
                   className="footer-link-partner"
                   title="Partner with us — Sell your home decor & art products on Dungeons"
                 >
                   Partner With Us
-                </a>
+                </Link>
               </li>
               <li><Link href="/terms">Terms and Conditions</Link></li>
               <li><Link href="/returns">Return &amp; Refund Policy</Link></li>

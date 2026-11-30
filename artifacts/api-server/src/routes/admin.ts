@@ -674,6 +674,8 @@ router.delete('/admin/products/:id', requireAdminAuth, async (req: Request, res:
     });
     if (existing) {
       await prisma.product.delete({ where: { id: existing.id } });
+      // Remove its admin-written page info too (ignored if that table doesn't exist yet)
+      await prisma.productDetail.deleteMany({ where: { productId: existing.id } }).catch(() => undefined);
     }
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     return res.json({ success: true, message: 'Product deleted from database' });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'wouter';
 import {
   TrendingUp,
@@ -41,6 +41,8 @@ import {
 import './admin.css';
 import { AdminSellersPanel } from '@/pages/admin-sellers-panel';
 import { AdminHeroSlidesPanel } from '@/pages/admin-hero-slides-panel';
+import { AdminProductDetailsEditor } from '@/pages/admin-product-details-editor';
+import { getDefaultProductDetails, normalizeProductDetails, type ProductDetails } from '@/lib/product-details';
 import {
   formatPrice,
   fetchLiveProducts,
@@ -672,6 +674,26 @@ export function AdminDashboardPage() {
       showToast(`Error: ${err.message || 'Image processing failed'}`);
     } finally {
       setImageCompressing(false);
+    }
+  };
+
+  // Product page info (features / notes / shipping) written per product
+  const [productDetails, setProductDetails] = useState<ProductDetails>(() => getDefaultProductDetails(true));
+  const [productDetailsLoading, setProductDetailsLoading] = useState(false);
+  const productDetailsRequestRef = useRef(0);
+  const loadProductDetails = async (productId: string, isPosterItem: boolean) => {
+    const requestId = ++productDetailsRequestRef.current;
+    setProductDetails(getDefaultProductDetails(isPosterItem));
+    setProductDetailsLoading(true);
+    try {
+      const res = await authFetch(`/api/admin/product-details/${encodeURIComponent(productId)}`);
+      const data = await res.json().catch(() => ({}));
+      const saved = normalizeProductDetails(data?.details);
+      if (requestId === productDetailsRequestRef.current && saved) setProductDetails(saved);
+    } catch {
+      /* keep the standard text */
+    } finally {
+      if (requestId === productDetailsRequestRef.current) setProductDetailsLoading(false);
     }
   };
 
@@ -1354,6 +1376,21 @@ export function AdminDashboardPage() {
         trending: Boolean(savedProduct.isTrending || payload.isTrending),
       });
 
+      // Save the product page info (features / notes / shipping) for this product
+      let detailsWarning = '';
+      try {
+        const detailsRes = await authFetch(`/api/admin/product-details/${encodeURIComponent(savedProduct.id)}`, {
+          method: 'PUT',
+          body: JSON.stringify(productDetails),
+        });
+        if (!detailsRes.ok) {
+          const detailsData = await detailsRes.json().catch(() => ({}));
+          detailsWarning = detailsData?.error || 'Product page information was not saved.';
+        }
+      } catch (detailsErr: any) {
+        if (detailsErr?.message !== 'Unauthorized') detailsWarning = 'Product page information was not saved.';
+      }
+
       // Update React Admin state
       const itemLabel = isWallArtItem ? 'Wall art' : isCurrentProduct ? 'Product' : 'Poster';
       if (editingProduct) {
@@ -1363,6 +1400,7 @@ export function AdminDashboardPage() {
         setProducts((prev) => [savedProduct, ...prev]);
         showToast(`New ${itemLabel.toLowerCase()} "${savedProduct.title}" saved successfully!`);
       }
+      if (detailsWarning) showToast(`Saved, but: ${detailsWarning}`);
 
       setIsProductModalOpen(false);
       setEditingProduct(null);
@@ -1599,6 +1637,9 @@ export function AdminDashboardPage() {
     setIsCustomCategoryMode(false);
     setCustomCategoryInput('');
     setProductType(type);
+    productDetailsRequestRef.current += 1;
+    setProductDetails(getDefaultProductDetails(type === 'poster'));
+    setProductDetailsLoading(false);
     setProductFormData(
       type === 'poster'
         ? defaultPosterFormData
@@ -2794,6 +2835,7 @@ export function AdminDashboardPage() {
                                 const isProdPoster = isPosterCategory(prod.category);
                                 const isProdWallArt = isWallArtCategory(prod.category);
                                 setProductType(isProdPoster ? 'poster' : isProdWallArt ? 'wallart' : 'product');
+                                loadProductDetails(prod.id, isProdPoster);
 
                                 const prodSizePrices = (prod as any).sizePrices || {};
                                 const prodSizeCompare = (prod as any).sizeComparePrices || {};
@@ -4061,6 +4103,15 @@ export function AdminDashboardPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Product page information written by the admin */}
+              <AdminProductDetailsEditor
+                value={productDetails}
+                onChange={setProductDetails}
+                loading={productDetailsLoading}
+                featuresLabel={productType === 'poster' ? 'Product Features' : 'Craftsmanship & Specifications'}
+                onResetToStandard={() => setProductDetails(getDefaultProductDetails(productType === 'poster'))}
+              />
 
               {/* Product Review Rating & Stars Option from Admin */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', background: '#0e1628', border: '1px solid #1e2638', borderRadius: '12px', padding: '12px 14px', marginTop: '10px' }}>
