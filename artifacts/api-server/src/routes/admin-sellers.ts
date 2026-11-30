@@ -33,6 +33,7 @@ const CreateSellerSchema = SellerAccountSchema.extend({
   commissionRate: z.number().min(0).max(60).optional(),
   applicationId: z.string().max(60).optional(),
   sendSetupEmail: z.boolean().optional(),
+  inHouse: z.boolean().optional(),
   logoUrl: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().url().max(2048).refine((v) => v.startsWith('https://res.cloudinary.com/'), 'Logo must be uploaded through the admin panel').optional()),
 });
 
@@ -58,6 +59,7 @@ const EditSellerSchema = z.object({
   pincode: z.union([z.literal(''), z.string().trim().refine((v) => PINCODE_RE.test(v), 'Enter a valid 6-digit PIN code')]).optional(),
   commissionRate: z.number().min(0).max(60).optional(),
   logoUrl: z.preprocess(blankToNull, z.string().url().max(2048).refine((v) => v.startsWith('https://res.cloudinary.com/'), 'Logo must be uploaded through the admin panel').nullable().optional()),
+  inHouse: z.boolean().optional(),
 });
 
 /** Creates a one-time password setup link (older unused links for this seller stop working). */
@@ -74,6 +76,14 @@ async function sendWelcome(seller: { email: string; businessName: string }, link
   if (!emailConfigured()) return { sent: false, error: 'Email sending is not set up yet, so copy the link and send it to the seller yourself.' };
   const mail = sellerWelcomeEmail({ businessName: seller.businessName, email: seller.email, setupUrl: link.setupUrl, loginUrl: link.loginUrl, expiresHours: SETUP_LINK_HOURS });
   return sendEmail({ to: seller.email, ...mail });
+}
+
+async function readInHouse(sellerId: string): Promise<boolean> {
+  try {
+    return Boolean((await prisma.sellerProfile.findUnique({ where: { sellerId } }))?.inHouse);
+  } catch {
+    return false;
+  }
 }
 
 /** Seller logo lives in its own table; returns null if that table isn't created yet. */
@@ -134,9 +144,11 @@ router.get('/admin/sellers', requireAdminAuth, async (req: Request, res: Respons
     }
 
     let logos = new Map<string, string | null>();
+    let inHouseIds = new Set<string>();
     try {
       const profiles = await prisma.sellerProfile.findMany({ where: { sellerId: { in: sellers.map((s) => s.id) } } });
       logos = new Map(profiles.map((p) => [p.sellerId, p.logoUrl]));
+      inHouseIds = new Set(profiles.filter((p) => p.inHouse).map((p) => p.sellerId));
     } catch {
       /* table not created yet */
     }
@@ -149,6 +161,7 @@ router.get('/admin/sellers', requireAdminAuth, async (req: Request, res: Respons
         return {
           ...serializeSeller(s),
           logoUrl: logos.get(s.id) || null,
+          inHouse: inHouseIds.has(s.id),
           productCount: _count.products,
           grossSales: round2(t.gross),
           commissionEarned: round2(t.commission),
@@ -171,7 +184,7 @@ router.post('/admin/sellers', requireAdminAuth, async (req: Request, res: Respon
   try {
     const parsed = CreateSellerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
-    const { password, commissionRate, applicationId, sendSetupEmail, logoUrl, ...input } = parsed.data;
+    const { password, commissionRate, applicationId, sendSetupEmail, logoUrl, inHouse, ...input } = parsed.data;
     // Neutral placeholder name (never the email username, which would show publicly as "Sold by").
     // The seller can rename their store under "Profile & payouts".
     const placeholder = `Seller ${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -215,11 +228,12 @@ router.post('/admin/sellers', requireAdminAuth, async (req: Request, res: Respon
 
     // Optional extras (new tables): never fail the account creation because of them
     const warnings: string[] = [];
-    if (logoUrl) {
+    if (logoUrl || inHouse) {
       try {
-        await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, logoUrl }, update: { logoUrl } });
+        const profile = { ...(logoUrl ? { logoUrl } : {}), ...(inHouse ? { inHouse: true } : {}) };
+        await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, ...profile }, update: profile });
       } catch {
-        warnings.push('Logo not saved (database update pending).');
+        warnings.push('Logo / in-house setting not saved (database update pending).');
       }
     }
     if (applicationId) {
@@ -270,7 +284,7 @@ router.put('/admin/sellers/:id', requireAdminAuth, async (req: Request, res: Res
     const id = String(req.params.id);
     const existing = await prisma.seller.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, error: 'Seller not found' });
-    const { logoUrl, ...data } = parsed.data;
+    const { logoUrl, inHouse, ...data } = parsed.data;
 
     if (data.email && data.email !== existing.email) {
       const taken = await prisma.seller.findUnique({ where: { email: data.email }, select: { id: true } });
@@ -292,9 +306,15 @@ router.put('/admin/sellers/:id', requireAdminAuth, async (req: Request, res: Res
     }
 
     let logoSaved = true;
-    if (logoUrl !== undefined) {
+    if (logoUrl !== undefined || inHouse !== undefined) {
       try {
-        await prisma.sellerProfile.upsert({ where: { sellerId: id }, create: { sellerId: id, logoUrl }, update: { logoUrl } });
+        const before = await prisma.sellerProfile.findUnique({ where: { sellerId: id } });
+        const profile = { ...(logoUrl !== undefined ? { logoUrl } : {}), ...(inHouse !== undefined ? { inHouse } : {}) };
+        await prisma.sellerProfile.upsert({ where: { sellerId: id }, create: { sellerId: id, ...profile }, update: profile });
+        // In-house switch changed: touch the seller's products so the storefront catalogue refreshes right away
+        if (inHouse !== undefined && Boolean(before?.inHouse) !== inHouse) {
+          await prisma.product.updateMany({ where: { sellerId: id }, data: { updatedAt: new Date() } });
+        }
       } catch {
         logoSaved = false;
       }
@@ -312,9 +332,9 @@ router.put('/admin/sellers/:id', requireAdminAuth, async (req: Request, res: Res
 
     return res.json({
       success: true,
-      seller: { ...serializeSeller(seller), logoUrl: await readLogo(id) },
+      seller: { ...serializeSeller(seller), logoUrl: await readLogo(id), inHouse: await readInHouse(id) },
       listingsTakenDown,
-      warnings: logoSaved ? [] : ['Logo not saved (database update pending).'],
+      warnings: logoSaved ? [] : ['Logo / in-house setting not saved: run the database update (db push) first.'],
     });
   } catch (error: any) {
     if (error?.code === 'P2002') return res.status(409).json({ success: false, error: 'Another seller already uses this email.' });

@@ -33744,6 +33744,18 @@ var PUBLIC_LISTING_FILTER = {
   OR: [{ sellerId: null }, { seller: { status: "APPROVED" } }]
 };
 var PUBLIC_SELLER_SELECT = { select: { businessName: true, storeSlug: true } };
+async function inHouseSellerIds() {
+  try {
+    const rows = await prisma.sellerProfile.findMany({ where: { inHouse: true }, select: { sellerId: true } });
+    return new Set(rows.map((r) => r.sellerId));
+  } catch {
+    return /* @__PURE__ */ new Set();
+  }
+}
+function hideInHouse(items, inHouse) {
+  if (inHouse.size === 0) return items;
+  return items.map((p) => p.sellerId && inHouse.has(p.sellerId) ? { ...p, seller: null } : p);
+}
 router6.get("/catalog-version", async (_req, res) => {
   try {
     const [total, publicCount, latest] = await Promise.all([
@@ -33777,7 +33789,7 @@ router6.get("/products", async (req, res) => {
     const whereClause = { AND: and };
     const take = Math.min(Math.max(Number(limit) || 2e3, 1), 5e3);
     const skip = Math.max(Number(offset) || 0, 0);
-    const [products, total] = await Promise.all([
+    const [rawProducts, total, inHouse] = await Promise.all([
       prisma.product.findMany({
         where: whereClause,
         take,
@@ -33785,8 +33797,10 @@ router6.get("/products", async (req, res) => {
         orderBy: [{ isBestSeller: "desc" }, { createdAt: "desc" }],
         include: { seller: PUBLIC_SELLER_SELECT }
       }),
-      prisma.product.count({ where: whereClause })
+      prisma.product.count({ where: whereClause }),
+      inHouseSellerIds()
     ]);
+    const products = hideInHouse(rawProducts, inHouse);
     res.setHeader(
       "Cache-Control",
       typeof req.query.v === "string" && req.query.v ? "public, max-age=60, s-maxage=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=120"
@@ -33816,8 +33830,9 @@ router6.get("/products/:slug", async (req, res) => {
     if (!product) {
       return res.status(404).json({ success: false, error: "Product not found" });
     }
+    const [shown] = hideInHouse([product], await inHouseSellerIds());
     res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
-    return res.json({ success: true, product });
+    return res.json({ success: true, product: shown });
   } catch (error) {
     return res.status(500).json({ success: false, error: "Failed to fetch product details" });
   }
@@ -33831,6 +33846,7 @@ router6.get("/stores/:storeSlug", async (req, res) => {
       select: { id: true, businessName: true, storeSlug: true, description: true, city: true, state: true, categories: true, approvedAt: true }
     });
     if (!seller) return res.status(404).json({ success: false, error: "Store not found" });
+    if ((await inHouseSellerIds()).has(seller.id)) return res.status(404).json({ success: false, error: "Store not found" });
     const products = await prisma.product.findMany({
       where: { sellerId: seller.id, isActive: true, approvalStatus: "APPROVED" },
       orderBy: { createdAt: "desc" },
@@ -35288,6 +35304,7 @@ var CreateSellerSchema = SellerAccountSchema.extend({
   commissionRate: external_exports.number().min(0).max(60).optional(),
   applicationId: external_exports.string().max(60).optional(),
   sendSetupEmail: external_exports.boolean().optional(),
+  inHouse: external_exports.boolean().optional(),
   logoUrl: external_exports.preprocess((v) => typeof v === "string" && v.trim() === "" ? void 0 : v, external_exports.string().url().max(2048).refine((v) => v.startsWith("https://res.cloudinary.com/"), "Logo must be uploaded through the admin panel").optional())
 });
 var PHONE_RE2 = /^[6-9]\d{9}$/;
@@ -35309,7 +35326,8 @@ var EditSellerSchema = external_exports.object({
   state: external_exports.string().trim().max(100).optional(),
   pincode: external_exports.union([external_exports.literal(""), external_exports.string().trim().refine((v) => PINCODE_RE2.test(v), "Enter a valid 6-digit PIN code")]).optional(),
   commissionRate: external_exports.number().min(0).max(60).optional(),
-  logoUrl: external_exports.preprocess(blankToNull, external_exports.string().url().max(2048).refine((v) => v.startsWith("https://res.cloudinary.com/"), "Logo must be uploaded through the admin panel").nullable().optional())
+  logoUrl: external_exports.preprocess(blankToNull, external_exports.string().url().max(2048).refine((v) => v.startsWith("https://res.cloudinary.com/"), "Logo must be uploaded through the admin panel").nullable().optional()),
+  inHouse: external_exports.boolean().optional()
 });
 async function createSetupLink(sellerId, req) {
   const { token, hash } = newSecretToken();
@@ -35323,6 +35341,13 @@ async function sendWelcome(seller, link) {
   if (!emailConfigured()) return { sent: false, error: "Email sending is not set up yet, so copy the link and send it to the seller yourself." };
   const mail = sellerWelcomeEmail({ businessName: seller.businessName, email: seller.email, setupUrl: link.setupUrl, loginUrl: link.loginUrl, expiresHours: SETUP_LINK_HOURS });
   return sendEmail({ to: seller.email, ...mail });
+}
+async function readInHouse(sellerId) {
+  try {
+    return Boolean((await prisma.sellerProfile.findUnique({ where: { sellerId } }))?.inHouse);
+  } catch {
+    return false;
+  }
 }
 async function readLogo(sellerId) {
   try {
@@ -35374,9 +35399,11 @@ router9.get("/admin/sellers", requireAdminAuth, async (req, res) => {
       totals.set(i.sellerId, t);
     }
     let logos = /* @__PURE__ */ new Map();
+    let inHouseIds = /* @__PURE__ */ new Set();
     try {
       const profiles = await prisma.sellerProfile.findMany({ where: { sellerId: { in: sellers.map((s) => s.id) } } });
       logos = new Map(profiles.map((p) => [p.sellerId, p.logoUrl]));
+      inHouseIds = new Set(profiles.filter((p) => p.inHouse).map((p) => p.sellerId));
     } catch {
     }
     return res.json({
@@ -35387,6 +35414,7 @@ router9.get("/admin/sellers", requireAdminAuth, async (req, res) => {
         return {
           ...serializeSeller(s),
           logoUrl: logos.get(s.id) || null,
+          inHouse: inHouseIds.has(s.id),
           productCount: _count.products,
           grossSales: round2(t.gross),
           commissionEarned: round2(t.commission),
@@ -35403,7 +35431,7 @@ router9.post("/admin/sellers", requireAdminAuth, async (req, res) => {
   try {
     const parsed = CreateSellerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, error: zodMessage(parsed.error) });
-    const { password, commissionRate, applicationId, sendSetupEmail, logoUrl, ...input } = parsed.data;
+    const { password, commissionRate, applicationId, sendSetupEmail, logoUrl, inHouse, ...input } = parsed.data;
     const placeholder = `Seller ${import_node_crypto7.default.randomBytes(2).toString("hex").toUpperCase()}`;
     const businessName = input.businessName || placeholder;
     const data = {
@@ -35440,11 +35468,12 @@ router9.post("/admin/sellers", requireAdminAuth, async (req, res) => {
       }
     });
     const warnings = [];
-    if (logoUrl) {
+    if (logoUrl || inHouse) {
       try {
-        await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, logoUrl }, update: { logoUrl } });
+        const profile = { ...logoUrl ? { logoUrl } : {}, ...inHouse ? { inHouse: true } : {} };
+        await prisma.sellerProfile.upsert({ where: { sellerId: seller.id }, create: { sellerId: seller.id, ...profile }, update: profile });
       } catch {
-        warnings.push("Logo not saved (database update pending).");
+        warnings.push("Logo / in-house setting not saved (database update pending).");
       }
     }
     if (applicationId) {
@@ -35488,7 +35517,7 @@ router9.put("/admin/sellers/:id", requireAdminAuth, async (req, res) => {
     const id = String(req.params.id);
     const existing = await prisma.seller.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, error: "Seller not found" });
-    const { logoUrl, ...data } = parsed.data;
+    const { logoUrl, inHouse, ...data } = parsed.data;
     if (data.email && data.email !== existing.email) {
       const taken = await prisma.seller.findUnique({ where: { email: data.email }, select: { id: true } });
       if (taken) return res.status(409).json({ success: false, error: "Another seller already uses this email." });
@@ -35506,9 +35535,14 @@ router9.put("/admin/sellers/:id", requireAdminAuth, async (req, res) => {
       }
     }
     let logoSaved = true;
-    if (logoUrl !== void 0) {
+    if (logoUrl !== void 0 || inHouse !== void 0) {
       try {
-        await prisma.sellerProfile.upsert({ where: { sellerId: id }, create: { sellerId: id, logoUrl }, update: { logoUrl } });
+        const before = await prisma.sellerProfile.findUnique({ where: { sellerId: id } });
+        const profile = { ...logoUrl !== void 0 ? { logoUrl } : {}, ...inHouse !== void 0 ? { inHouse } : {} };
+        await prisma.sellerProfile.upsert({ where: { sellerId: id }, create: { sellerId: id, ...profile }, update: profile });
+        if (inHouse !== void 0 && Boolean(before?.inHouse) !== inHouse) {
+          await prisma.product.updateMany({ where: { sellerId: id }, data: { updatedAt: /* @__PURE__ */ new Date() } });
+        }
       } catch {
         logoSaved = false;
       }
@@ -35524,9 +35558,9 @@ router9.put("/admin/sellers/:id", requireAdminAuth, async (req, res) => {
     });
     return res.json({
       success: true,
-      seller: { ...serializeSeller(seller), logoUrl: await readLogo(id) },
+      seller: { ...serializeSeller(seller), logoUrl: await readLogo(id), inHouse: await readInHouse(id) },
       listingsTakenDown,
-      warnings: logoSaved ? [] : ["Logo not saved (database update pending)."]
+      warnings: logoSaved ? [] : ["Logo / in-house setting not saved: run the database update (db push) first."]
     });
   } catch (error) {
     if (error?.code === "P2002") return res.status(409).json({ success: false, error: "Another seller already uses this email." });

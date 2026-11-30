@@ -48,6 +48,8 @@ import {
   Mail,
 } from 'lucide-react';
 import { fetchProductDetails, getDefaultProductDetails, type ProductDetails } from '@/lib/product-details';
+import { KIND_LABEL, POPULAR_SEARCHES, addRecentSearch, didYouMean, smartSearch, type ProductKind } from '@/lib/smart-search';
+import { useRecentSearches } from '@/components/search-panel';
 import { collections, formatPrice, getProduct, transformDbProductToFrontend, getWallArtSizes, isWallArtCategory, WALL_ART_DISPLAY_SIZES, WALL_ART_FRAME_COLORS, CUSTOM_WALL_ART_FRAME_COLORS, getAvailableSizes, getFrameColors, getFrameImages, getDefaultSize, WALL_ART_CATEGORIES, getWallArtCategory, getWallArtCategoryList, type WallArtFrameColor, getProductStock, getProductSizePrice, getProductSizeComparePrice, getProductTierRank, products, searchProducts, storeCategories, getStoreCategories, useStoreCategories, useLiveProducts, useLiveProductsWithStatus, optimizeCloudinary, getDynamicPosterCategories, isPosterCategory, type DynamicPosterCategory, type PosterSize, type Product, type Orientation, type StoreCategory } from '@/lib/catalog';
 import { cartTotals, makeOrder, store, useStore, type CartItem, type DemoOrder } from '@/lib/store';
 import { PosterArt, ProductCard, ProductCardSkeleton, Toast, PARTNER_MAILTO_LINK } from '@/components/storefront';
@@ -4347,64 +4349,166 @@ export function OrderSuccessPage() {
 
 export function SearchPage() {
   const [, navigate] = useLocation();
-  const initial = new URLSearchParams(window.location.search).get('q') || '';
+  const searchString = useSearch();
+  const q = (new URLSearchParams(searchString).get('q') || '').trim();
   const { products: liveProducts, isLoading } = useLiveProductsWithStatus();
-  const results = searchProducts(initial, liveProducts);
+  const recent = useRecentSearches();
+  const [kind, setKind] = useState<'all' | ProductKind>('all');
+  const [sort, setSort] = useState<'relevance' | 'low' | 'high' | 'new'>('relevance');
+  const [category, setCategory] = useState('all');
+
+  // New search: reset filters, remember it, update the tab title
+  useEffect(() => {
+    setKind('all');
+    setCategory('all');
+    setSort('relevance');
+    if (q) addRecentSearch(q);
+    document.title = q ? `${q} | Search DUNGEONS` : 'Search | DUNGEONS';
+    window.scrollTo(0, 0);
+  }, [q]);
+
+  const results = useMemo(() => (q ? smartSearch(q, liveProducts) : []), [q, liveProducts]);
+  const correction = useMemo(() => (q && results.length === 0 ? didYouMean(q, liveProducts) : null), [q, results.length, liveProducts]);
+
+  const kindCounts = useMemo(() => {
+    const c: Record<ProductKind, number> = { poster: 0, 'wall-art': 0, decor: 0 };
+    results.forEach((r) => { c[r.kind] += 1; });
+    return c;
+  }, [results]);
+  const byKind = useMemo(() => (kind === 'all' ? results : results.filter((r) => r.kind === kind)), [results, kind]);
+  const categoryCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    byKind.forEach((r) => m.set(r.categoryLabel, (m.get(r.categoryLabel) || 0) + 1));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [byKind]);
+  const visible = useMemo(() => {
+    const list = category === 'all' ? byKind : byKind.filter((r) => r.categoryLabel === category);
+    const items = list.map((r) => r.product);
+    if (sort === 'low') return [...items].sort((a, b) => a.price - b.price);
+    if (sort === 'high') return [...items].sort((a, b) => b.price - a.price);
+    if (sort === 'new') return [...items].sort((a, b) => String((b as any).createdAt || b.id).localeCompare(String((a as any).createdAt || a.id)));
+    return items;
+  }, [byKind, category, sort]);
+
+  const kinds = (Object.keys(kindCounts) as ProductKind[]).filter((k) => kindCounts[k] > 0);
+  const summary = kinds.length === 1 ? KIND_LABEL[kinds[0]] : kinds.map((k) => KIND_LABEL[k]).join(', ');
+  const go = (term: string) => navigate(`/search?q=${encodeURIComponent(term)}`);
 
   return (
-    <main className="postgenz-search-page">
-      <div className="collection-top-header">
-        <h1 className="collection-main-title">SEARCH POSTERS</h1>
+    <main className="srch-page">
+      <div className="srch-head">
+        <nav className="srch-crumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> <span>Search</span>
+        </nav>
+        {q ? (
+          <>
+            <h1 className="srch-title">
+              Results for <span>“{q}”</span>
+            </h1>
+            {!isLoading || results.length > 0 ? (
+              <p className="srch-sub">
+                {results.length} item{results.length === 1 ? '' : 's'}
+                {results.length > 0 && summary ? ` in ${summary}` : ''}
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <h1 className="srch-title">What are you looking for?</h1>
+        )}
       </div>
 
-      <div className="search-page-box max-w-4xl mx-auto px-4 py-6">
-        {isLoading && initial && results.length === 0 ? (
-          <div className="collection-grid-container four-col-laptop-grid">
-            {[1, 2, 3, 4].map((n) => (
-              <ProductCardSkeleton key={n} />
+      {q && results.length > 0 && (
+        <div className="srch-toolbar">
+          <div className="srch-tabs" role="tablist" aria-label="Product type">
+            <button type="button" role="tab" aria-selected={kind === 'all'} className={`srch-tab ${kind === 'all' ? 'is-active' : ''}`} onClick={() => { setKind('all'); setCategory('all'); }}>
+              All <span>{results.length}</span>
+            </button>
+            {kinds.map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={kind === k} className={`srch-tab ${kind === k ? 'is-active' : ''}`} onClick={() => { setKind(k); setCategory('all'); }}>
+                {KIND_LABEL[k]} <span>{kindCounts[k]}</span>
+              </button>
             ))}
           </div>
-        ) : initial && results.length === 0 ? (
-          <div className="search-empty-state-card text-center py-12 px-4 max-w-md mx-auto">
-            {/* SVG Document with Sad Face (Page 9 Reference) */}
-            <div className="empty-search-icon-wrapper mb-5 flex justify-center">
-              <svg width="84" height="100" viewBox="0 0 84 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M6 10C6 5.58172 9.58172 2 14 2H54L78 26V90C78 94.4183 74.4183 98 70 98H14C9.58172 98 6 94.4183 6 90V10Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2.5" />
-                <path d="M54 2V26H78" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2.5" />
-                <line x1="18" y1="20" x2="44" y2="20" stroke="#E2E8F0" strokeWidth="2" strokeLinecap="round" />
-                <line x1="18" y1="32" x2="40" y2="32" stroke="#E2E8F0" strokeWidth="2" strokeLinecap="round" />
-                <circle cx="42" cy="58" r="18" stroke="#94A3B8" strokeWidth="2.2" fill="#FFFFFF" />
-                <circle cx="35" cy="54" r="2.2" fill="#64748B" />
-                <circle cx="49" cy="54" r="2.2" fill="#64748B" />
-                <path d="M35 66C37 63 47 63 49 66" stroke="#64748B" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+          <label className="srch-sort">
+            <span>Sort by</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+              <option value="relevance">Relevance</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+              <option value="new">Newest</option>
+            </select>
+          </label>
+        </div>
+      )}
+
+      {q && categoryCounts.length > 1 && (
+        <div className="srch-chips" aria-label="Filter by category">
+          <button type="button" className={`srch-chip ${category === 'all' ? 'is-active' : ''}`} onClick={() => setCategory('all')}>
+            All categories
+          </button>
+          {categoryCounts.map(([label, count]) => (
+            <button key={label} type="button" className={`srch-chip ${category === label ? 'is-active' : ''}`} onClick={() => setCategory(label)}>
+              {label} <span>({count})</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="srch-body">
+        {q && isLoading && results.length === 0 ? (
+          <div className="collection-grid-container four-col-laptop-grid">
+            {[1, 2, 3, 4].map((n) => <ProductCardSkeleton key={n} />)}
+          </div>
+        ) : q && results.length === 0 ? (
+          <div className="srch-empty">
+            <Search size={40} className="srch-empty-icon" />
+            <h2>No results for “{q}”</h2>
+            {correction ? (
+              <p>
+                Did you mean{' '}
+                <button type="button" className="srch-link" onClick={() => go(correction)}>
+                  “{correction}”
+                </button>
+                ?
+              </p>
+            ) : (
+              <p>Check the spelling, or try a simpler word like “anime”, “wall art” or “bean bag”.</p>
+            )}
+            <SearchSuggestionChips title="Popular searches" items={POPULAR_SEARCHES} onPick={go} />
+            <div className="srch-empty-actions">
+              <Link href="/collections/posters" className="srch-btn">Shop posters</Link>
+              <Link href="/collections/wall-art" className="srch-btn srch-btn-ghost">Shop wall art</Link>
             </div>
-
-            <h2 className="text-2xl font-bold text-neutral-800 mb-2">No Results Found</h2>
-            <p className="text-sm text-neutral-500 mb-6 leading-relaxed">
-              We couldn&apos;t find any posters matching &ldquo;{initial}&rdquo;. Please check the spelling or try searching for another keyword.
-            </p>
-
-            <Link href="/collections/posters" className="btn-explore-more inline-block">
-              EXPLORE ALL POSTERS →
-            </Link>
+          </div>
+        ) : q ? (
+          <div className="collection-grid-container four-col-laptop-grid srch-grid">
+            {visible.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
         ) : (
-          <div className="search-page-results">
-            {initial && results.length > 0 && (
-              <p className="search-count-text mb-4 text-sm text-neutral-600 font-semibold">
-                Found {results.length} poster{results.length === 1 ? '' : 's'} for &ldquo;{initial}&rdquo;
-              </p>
-            )}
-            <div className="collection-grid-container two-column-grid">
-              {results.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+          <div className="srch-empty srch-start">
+            {recent.length > 0 && <SearchSuggestionChips title="Your recent searches" items={recent} onPick={go} />}
+            <SearchSuggestionChips title="Popular searches" items={POPULAR_SEARCHES} onPick={go} />
           </div>
         )}
       </div>
     </main>
+  );
+}
+
+function SearchSuggestionChips({ title, items, onPick }: { title: string; items: string[]; onPick: (q: string) => void }) {
+  return (
+    <div className="srch-suggest">
+      <div className="srch-suggest-title">{title}</div>
+      <div className="srch-chips srch-chips-center">
+        {items.map((item) => (
+          <button key={item} type="button" className="srch-chip" onClick={() => onPick(item)}>
+            {item}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

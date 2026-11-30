@@ -39,6 +39,7 @@ export interface SellerFormValues {
   categories: string[];
   commissionRate: string;
   logoUrl: string;
+  inHouse: boolean;
 }
 
 export const emptySellerValues: SellerFormValues = {
@@ -56,6 +57,7 @@ export const emptySellerValues: SellerFormValues = {
   categories: [],
   commissionRate: '15',
   logoUrl: '',
+  inHouse: false,
 };
 
 const smallInput: React.CSSProperties = { height: '38px', fontSize: '13px' };
@@ -308,6 +310,7 @@ export function AdminSellerForm({
     categories: v.categories,
     commissionRate: Number(v.commissionRate),
     logoUrl: v.logoUrl,
+    inHouse: v.inHouse,
   });
 
   const submit = async (e: React.FormEvent) => {
@@ -323,6 +326,7 @@ export function AdminSellerForm({
         const body: Record<string, unknown> = { ...payload() };
         // Optional fields: send only what was filled
         for (const k of Object.keys(body)) if (body[k] === '') delete body[k];
+        if (!v.inHouse) delete body.inHouse;
         if (loginMethod === 'password') body.password = password;
         if (applicationId) body.applicationId = applicationId;
         const res = await authFetch('/api/admin/sellers', { method: 'POST', body: JSON.stringify(body) });
@@ -511,6 +515,15 @@ export function AdminSellerForm({
           <span style={{ fontSize: '10.5px', color: '#64748b' }}>PDF/JPG/PNG/WEBP, max 2.5MB each</span>
         </div>
       </div>
+
+      <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', background: v.inHouse ? 'rgba(56,189,248,0.08)' : '#0b1120', border: `1px solid ${v.inHouse ? 'rgba(56,189,248,0.4)' : '#1e293b'}`, borderRadius: '12px', padding: '12px', cursor: 'pointer' }}>
+        <input type="checkbox" checked={v.inHouse} onChange={(e) => setV((p) => ({ ...p, inHouse: e.target.checked }))} style={{ marginTop: '3px' }} />
+        <span style={{ fontSize: '12.5px', color: '#cbd5e1' }}>
+          <b style={{ color: '#e2e8f0' }}>In-house account: sell as DUNGEONS</b>
+          <br />
+          Use this for accounts your own team uses to upload products. Customers won’t see this seller’s name, “Sold by” card or store page; the products show as DUNGEONS’ own.
+        </span>
+      </label>
 
       <p style={sectionTitle}>Categories this seller can sell in</p>
       <CategoryPicker value={v.categories} onChange={(categories) => setV((p) => ({ ...p, categories }))} />

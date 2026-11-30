@@ -36,6 +36,7 @@ interface AdminSeller {
   createdAt: string;
   approvedAt?: string | null;
   logoUrl?: string | null;
+  inHouse?: boolean;
   productCount: number;
   grossSales: number;
   commissionEarned: number;
@@ -314,6 +315,7 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
                   categories: sellerForm.seller.categories,
                   commissionRate: String(sellerForm.seller.commissionRate ?? 15),
                   logoUrl: sellerForm.seller.logoUrl || '',
+                  inHouse: Boolean(sellerForm.seller.inHouse),
                 }
               : sellerForm.initial
           }
@@ -404,6 +406,7 @@ export function AdminSellersPanel({ authFetch, showToast, onChanged }: Props) {
                       <div style={{ fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {s.logoUrl && <img src={s.logoUrl} alt="" style={{ width: '22px', height: '22px', borderRadius: '6px', objectFit: 'cover' }} />}
                         {s.businessName}
+                        {s.inHouse && <span style={{ fontSize: '10px', fontWeight: 800, color: '#7dd3fc', background: 'rgba(56,189,248,0.15)', padding: '2px 7px', borderRadius: '999px' }}>IN-HOUSE</span>}
                       </div>
                       <div style={{ fontSize: '11px', color: '#64748b' }}>
                         {[s.city, s.state].filter(Boolean).join(', ') || s.email} · joined {new Date(s.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}

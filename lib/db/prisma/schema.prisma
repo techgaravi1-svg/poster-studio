@@ -398,6 +398,8 @@ model SellerSetupToken {
 model SellerProfile {
   sellerId  String   @id
   logoUrl   String?
+  /// In-house account (run by DUNGEONS): its products are shown as DUNGEONS' own, no seller name or store page
+  inHouse   Boolean  @default(false)
   updatedAt DateTime @updatedAt
 
   @@map("seller_profiles")

@@ -14,6 +14,22 @@ const PUBLIC_LISTING_FILTER = {
 
 const PUBLIC_SELLER_SELECT = { select: { businessName: true, storeSlug: true } } as const;
 
+/** Sellers marked "in-house" by the admin (their products are shown as DUNGEONS' own). Empty if the table isn't ready. */
+async function inHouseSellerIds(): Promise<Set<string>> {
+  try {
+    const rows = await prisma.sellerProfile.findMany({ where: { inHouse: true }, select: { sellerId: true } });
+    return new Set(rows.map((r) => r.sellerId));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Removes the "Sold by" info from products of in-house sellers. */
+function hideInHouse<T extends { sellerId?: string | null; seller?: unknown }>(items: T[], inHouse: Set<string>): T[] {
+  if (inHouse.size === 0) return items;
+  return items.map((p) => (p.sellerId && inHouse.has(p.sellerId) ? { ...p, seller: null } : p));
+}
+
 /**
  * GET /api/products
  * Fetch products with optional filtering by category and search
@@ -63,7 +79,7 @@ router.get('/products', async (req: Request, res: Response) => {
     const take = Math.min(Math.max(Number(limit) || 2000, 1), 5000);
     const skip = Math.max(Number(offset) || 0, 0);
 
-    const [products, total] = await Promise.all([
+    const [rawProducts, total, inHouse] = await Promise.all([
       prisma.product.findMany({
         where: whereClause,
         take,
@@ -72,7 +88,9 @@ router.get('/products', async (req: Request, res: Response) => {
         include: { seller: PUBLIC_SELLER_SELECT },
       }),
       prisma.product.count({ where: whereClause }),
+      inHouseSellerIds(),
     ]);
+    const products = hideInHouse(rawProducts, inHouse);
 
     // Versioned URLs (?v=) are immutable snapshots: cache them hard on the CDN.
     // Un-versioned requests (older clients) get a short cache so edits/deletes show within about a minute.
@@ -115,8 +133,9 @@ router.get('/products/:slug', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, error: 'Product not found' });
     }
 
+    const [shown] = hideInHouse([product], await inHouseSellerIds());
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=120');
-    return res.json({ success: true, product });
+    return res.json({ success: true, product: shown });
   } catch (error) {
     return res.status(500).json({ success: false, error: 'Failed to fetch product details' });
   }
@@ -136,6 +155,8 @@ router.get('/stores/:storeSlug', async (req: Request, res: Response) => {
       select: { id: true, businessName: true, storeSlug: true, description: true, city: true, state: true, categories: true, approvedAt: true },
     });
     if (!seller) return res.status(404).json({ success: false, error: 'Store not found' });
+    // In-house accounts have no public store page
+    if ((await inHouseSellerIds()).has(seller.id)) return res.status(404).json({ success: false, error: 'Store not found' });
 
     const products = await prisma.product.findMany({
       where: { sellerId: seller.id, isActive: true, approvalStatus: 'APPROVED' },

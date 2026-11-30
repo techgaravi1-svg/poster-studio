@@ -25,6 +25,8 @@ import {
 import type { Product } from '@/lib/catalog';
 import { formatPrice, products, storeCategories, getStoreCategories, getProductStock, optimizeCloudinary, getDefaultSize } from '@/lib/catalog';
 import { cartTotals, store, useStore } from '@/lib/store';
+import { SearchPanel } from '@/components/search-panel';
+import { addRecentSearch } from '@/lib/smart-search';
 
 export const PARTNER_MAILTO_LINK =
   'mailto:dungeons.support@gmail.com?subject=' +
@@ -488,6 +490,29 @@ export function Header() {
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
+  const [desktopOpen, setDesktopOpen] = useState(false);
+
+  /** Runs a search: remembers it in recent searches and opens the results page. */
+  const runSearch = (raw: string) => {
+    const q = raw.trim();
+    if (!q) return;
+    addRecentSearch(q);
+    setQuery(q);
+    setSearchOpen(false);
+    setDesktopOpen(false);
+    desktopInputRef.current?.blur();
+    navigate(`/search?q=${encodeURIComponent(q)}`);
+  };
+
+  /** Opens a product / category picked from the suggestions. */
+  const goFromSearch = (href: string, q?: string) => {
+    if (q) addRecentSearch(q);
+    setSearchOpen(false);
+    setDesktopOpen(false);
+    desktopInputRef.current?.blur();
+    navigate(href);
+  };
 
   useEffect(() => {
     if (searchOpen) inputRef.current?.focus();
@@ -497,6 +522,7 @@ export function Header() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSearchOpen(false);
+        setDesktopOpen(false);
         setMenuOpen(false);
         setWishlistOpen(false);
       }
@@ -517,10 +543,7 @@ export function Header() {
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
-    if (query.trim()) {
-      navigate(`/search?q=${encodeURIComponent(query.trim())}`);
-      setSearchOpen(false);
-    }
+    runSearch(query);
   };
 
   const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -619,17 +642,48 @@ export function Header() {
           {!menuOpen && (
             <div className="header-center-search">
               {/* Desktop Myntra / Flipkart Search Bar */}
-              <form onSubmit={submitSearch} className="desktop-header-search-bar" role="search">
-                <Search size={15} className="desktop-search-icon" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search for posters, anime, superhero..."
-                  className="desktop-search-input"
-                  aria-label="Search posters"
-                />
-              </form>
+              <div className="ssp-desktop-wrap">
+                <form onSubmit={submitSearch} className="desktop-header-search-bar" role="search">
+                  <Search size={15} className="desktop-search-icon" />
+                  <input
+                    ref={desktopInputRef}
+                    type="search"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setDesktopOpen(true);
+                    }}
+                    onFocus={() => setDesktopOpen(true)}
+                    onClick={() => setDesktopOpen(true)}
+                    onBlur={() => setDesktopOpen(false)}
+                    placeholder="Search for posters, wall art, bean bags..."
+                    className="desktop-search-input"
+                    aria-label="Search products"
+                    aria-expanded={desktopOpen}
+                    autoComplete="off"
+                    enterKeyHint="search"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      className="ssp-clear-btn"
+                      aria-label="Clear search"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setQuery('');
+                        desktopInputRef.current?.focus();
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </form>
+                {desktopOpen && (
+                  <div className="ssp-desktop-dropdown">
+                    <SearchPanel query={query} onSearch={runSearch} onNavigate={goFromSearch} />
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -737,10 +791,13 @@ export function Header() {
               <Search size={20} className="search-icon-inside text-neutral-500" />
               <input
                 ref={inputRef}
+                type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search posters, football, anime, spiderman..."
-                aria-label="Search posters"
+                placeholder="Search posters, wall art, bean bags..."
+                aria-label="Search products"
+                autoComplete="off"
+                enterKeyHint="search"
                 autoFocus
               />
               <button
@@ -752,21 +809,8 @@ export function Header() {
                 <X size={20} />
               </button>
             </form>
-            <div className="search-suggestions">
-              <span>Trending Searches:</span>
-              {['Spiderman', 'Ronaldo', 'Neymar', 'Girl Boss', 'Marvel', 'Photobooth'].map((tag) => (
-                <button
-                  type="button"
-                  key={tag}
-                  onClick={() => {
-                    setQuery(tag);
-                    navigate(`/search?q=${encodeURIComponent(tag)}`);
-                    setSearchOpen(false);
-                  }}
-                >
-                  {tag}
-                </button>
-              ))}
+            <div className="ssp-mobile-body">
+              <SearchPanel query={query} onSearch={runSearch} onNavigate={goFromSearch} />
             </div>
           </div>
         </div>
