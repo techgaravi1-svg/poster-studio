@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { InclGst } from '@/components/gst-note';
 import { Link, useLocation } from 'wouter';
 import {
   Menu,
@@ -162,6 +163,7 @@ export function ProductCard({
           {product.compareAtPrice > product.price && (
             <del className="compare-price">{formatPrice(product.compareAtPrice)}</del>
           )}
+          <InclGst className="incl-gst-card" />
         </div>
       </div>
     </article>
@@ -237,7 +239,7 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
                       </button>
                     </div>
                   </div>
-                  <strong className="drawer-item-price">{formatPrice(item.price * item.quantity)}</strong>
+                  <strong className="drawer-item-price">{formatPrice(item.price * item.quantity)}<InclGst className="incl-gst-block" /></strong>
                 </div>
               ))}
             </div>
@@ -264,7 +266,7 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
                   </div>
                 )}
                 <div className="flex justify-between text-sm font-bold text-gray-950 pt-1 border-t border-gray-100">
-                  <span>Total Amount</span>
+                  <span>Total Amount <InclGst /></span>
                   <span>{formatPrice(totals.total)}</span>
                 </div>
               </div>
@@ -850,7 +852,7 @@ export function Header() {
                         <Link href={`/products/${item.slug}`} onClick={() => setWishlistOpen(false)} style={{ fontSize: '13px', fontWeight: 700, color: '#111827', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                           {item.title}
                         </Link>
-                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0284c7', marginTop: '2px' }}>{formatPrice(item.price)}</div>
+                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0284c7', marginTop: '2px' }}>{formatPrice(item.price)} <InclGst /></div>
                         <div style={{ display: 'flex', gap: '8px', marginTop: '6px', alignItems: 'center' }}>
                           <button
                             type="button"
@@ -990,10 +992,10 @@ export function Footer() {
                 </Link>
               </li>
               <li><Link href="/terms">Terms and Conditions</Link></li>
-              <li><Link href="/returns">Return &amp; Refund Policy</Link></li>
+              <li><Link href="/returns">Customer Protection &amp; Return</Link></li>
               <li><Link href="/shipping-policy">Shipping Policy</Link></li>
               <li><Link href="/privacy-policy">Privacy Policy</Link></li>
-              <li><Link href="/faqs">FAQs</Link></li>
+              <li><Link href="/faqs">Help &amp; Support Hub</Link></li>
             </ul>
           </div>
 

@@ -193,88 +193,32 @@ const FAQS_DATA: FaqItem[] = [
 // -------------------------------------------------------------
 // 1. FAQS PAGE (CLEAN POINT 1 FORMAT - PAGE 7)
 // -------------------------------------------------------------
+
+/** Shared text for "Customer Protection & Return" and "Help & Support Hub". */
+function ReplacementPolicyNotice() {
+  return (
+    <div className="policy-notice-card">
+      <p>
+        Because every item is made on demand, we can&apos;t accept returns or exchanges for a change of mind, an order placed by
+        mistake, the wrong size or design being selected, or minor colour differences between your screen and the final printed
+        product. We will gladly offer a replacement if your item arrives damaged, defective, or different from what you ordered.
+        To make a claim, email us at{' '}
+        <a href="mailto:dungeons.support@gmail.com" className="policy-notice-link">dungeons.support@gmail.com</a>{' '}
+        within 2 days of delivery with your order number, and a clear, unedited unboxing video. Once approved, we&apos;ll send your
+        replacement at no extra cost.
+      </p>
+    </div>
+  );
+}
+
 export function FaqPage() {
-  const [openIds, setOpenIds] = useState<number[]>([1]);
-
-  const toggle = (id: number) => {
-    setOpenIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const toggleAll = () => {
-    if (openIds.length === FAQS_DATA.length) {
-      setOpenIds([]);
-    } else {
-      setOpenIds(FAQS_DATA.map((f) => f.id));
-    }
-  };
-
   return (
     <div className="policy-modern-container">
       <PolicyNavTabs />
-
       <div className="policy-header-card">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 px-2.5 py-1 rounded-md inline-block mb-2">
-          Help &amp; Support Hub
-        </span>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="policy-title-main">
-              Frequently Asked Questions
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="self-start sm:self-auto text-xs font-bold text-sky-600 hover:text-sky-700 underline shrink-0 cursor-pointer"
-          >
-            {openIds.length === FAQS_DATA.length ? 'Collapse All' : 'Expand All'}
-          </button>
-        </div>
+        <h1 className="policy-title-main">Help &amp; Support Hub</h1>
       </div>
-
-      <div className="faq-modern-list space-y-3">
-        {FAQS_DATA.map((faq) => {
-          const isOpen = openIds.includes(faq.id);
-          return (
-            <div
-              key={faq.id}
-              className={`faq-card-modern ${isOpen ? 'faq-active' : ''}`}
-            >
-              <button
-                type="button"
-                onClick={() => toggle(faq.id)}
-                className="faq-trigger-btn"
-                aria-expanded={isOpen}
-              >
-                <div className="flex items-center gap-2 pr-3">
-                  <span className="faq-num-badge">{faq.id}</span>
-                  <span className="font-bold text-sm md:text-base text-neutral-900 leading-snug">
-                    {faq.question.replace(/^\d+\.\s*/, '')}
-                  </span>
-                </div>
-                <span className="text-neutral-400 shrink-0 transition-transform duration-200">
-                  {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                </span>
-              </button>
-              {isOpen && (
-                <div className="faq-answer-content">
-                  {faq.answer}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Help Banner at bottom */}
-      <div className="mt-8 p-4 rounded-2xl bg-neutral-50 border border-neutral-200 text-center sm:text-left">
-        <div>
-          <h4 className="font-bold text-sm text-neutral-900">Still have questions?</h4>
-          <p className="text-xs text-neutral-500">Our customer support team is here to help 24/7.</p>
-        </div>
-      </div>
+      <ReplacementPolicyNotice />
     </div>
   );
 }
@@ -579,129 +523,11 @@ export function ReturnPolicyPage() {
   return (
     <div className="policy-modern-container">
       <PolicyNavTabs />
-
       <div className="policy-header-card">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md inline-block mb-2">
-          Customer Protection &amp; Returns
-        </span>
-        <h1 className="policy-title-main">Customer Policy</h1>
+        <h1 className="policy-title-main">Customer Protection &amp; Return</h1>
       </div>
-
-      <div className="terms-doc-container">
-        <div className="terms-clauses-list space-y-6">
-            <section className="terms-clause">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="policy-badge-num">1</span>
-                <h2 className="clause-title !mb-0">No Returns</h2>
-              </div>
-              <p>
-                Since every poster is printed specifically after an order is placed, we do not accept
-                returns or exchanges due to a change of mind, selecting the wrong size or design,
-                placing an order by mistake, or minor differences in colour between your screen and the
-                final printed product.
-              </p>
-            </section>
-
-            <section className="terms-clause">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="policy-badge-num">2</span>
-                <h2 className="clause-title !mb-0">When We Offer a Replacement</h2>
-              </div>
-              <p>
-                We will replace a poster if it arrives <strong>damaged, defective, missing, or incorrect</strong>.
-                Custom and personalised posters are also eligible for replacement, but only in these
-                situations. We cannot accept claims for quality issues resulting from a low-resolution
-                or poor-quality image provided by the customer.
-              </p>
-            </section>
-
-            <section className="terms-clause">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="policy-badge-num">3</span>
-                <h2 className="clause-title !mb-0">How to Make a Claim (Within 48 Hours of Delivery)</h2>
-              </div>
-              <ul className="terms-bullet-list">
-                <li>
-                  Submit a request through{' '}
-                  <a href="mailto:dungeons.support@gmail.com" className="text-blue-600 underline font-semibold">
-                    dungeons.support@gmail.com
-                  </a>{' '}
-                  with your order number, a description of the issue, and relevant photos.
-                </li>
-                <li>
-                  Send a clear and unedited unboxing video to{' '}
-                  <a href="mailto:dungeons.support@gmail.com" className="text-blue-600 underline font-semibold">
-                    dungeons.support@gmail.com
-                  </a>
-                  , mentioning your order number or reference number.
-                </li>
-                <li>
-                  The video must begin with the sealed package and clearly show the opening of the
-                  parcel, the product, and the issue.
-                </li>
-              </ul>
-              <div className="mt-2 text-xs font-semibold text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200">
-                Notice: Claims submitted without an unboxing video or after 48 hours from delivery will
-                not be accepted.
-              </div>
-            </section>
-
-            <section className="terms-clause">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="policy-badge-num">4</span>
-                <h2 className="clause-title !mb-0">What Happens Next</h2>
-              </div>
-              <ul className="terms-bullet-list">
-                <li>Our team will review the unboxing video, photographs, and order details.</li>
-                <li>If your claim is approved, we will arrange a replacement.</li>
-                <li>
-                  If a replacement cannot be provided, we will issue a refund to the original payment
-                  method.
-                </li>
-              </ul>
-              <p className="mt-2 text-sm text-neutral-600">
-                Please allow up to <strong>5 business days</strong> after approval for the refund to
-                reflect in your account.
-              </p>
-            </section>
-
-            <section className="terms-clause">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="policy-badge-num">5</span>
-                <h2 className="clause-title !mb-0">Non-Refundable Items</h2>
-              </div>
-              <p>
-                Glue dots, stickers, and other accessories are non-refundable unless they are received
-                defective or incorrect. Free gifts, customer-side RTO charges, and COD charges are
-                also non-refundable. For parcels returned to us, please refer to our Shipping &amp;
-                Cancellation Policy.
-              </p>
-            </section>
-
-            <section className="terms-clause">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="policy-badge-num">6</span>
-                <h2 className="clause-title !mb-0">Need Help?</h2>
-              </div>
-              <div className="terms-contact-card">
-                <p className="mb-2">
-                  For any questions or assistance with your order, replacement, or policies:
-                </p>
-                <div className="text-sm">
-                  Email us at{' '}
-                  <a
-                    href="mailto:dungeons.support@gmail.com"
-                    className="text-blue-600 font-bold underline"
-                  >
-                    dungeons.support@gmail.com
-                  </a>
-                  . Our support team will respond within <strong>24 hours</strong>.
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
+      <ReplacementPolicyNotice />
+    </div>
   );
 }
 

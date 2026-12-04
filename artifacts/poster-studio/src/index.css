@@ -12369,3 +12369,71 @@ button.desktop-nav-item:hover {
   .srch-sort { width: 100%; justify-content: space-between; }
   .srch-sort select { flex: 1; max-width: 220px; }
 }
+
+/* ==========================================================================
+   "incl. GST" price note
+   ========================================================================== */
+.incl-gst-note {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #7e818c;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.incl-gst-block { display: block; margin: 2px 0 0; }
+.product-price-display-row { flex-wrap: wrap; row-gap: 2px; }
+.product-price-display-row .incl-gst-block { flex-basis: 100%; font-size: 12px; }
+.product-price-row { flex-wrap: wrap; row-gap: 0; }
+.incl-gst-card { margin-left: 0; font-size: 10px; flex-basis: 100%; }
+.incl-gst-inline { font-size: 0.78em; font-weight: 700; opacity: 0.85; text-transform: none; letter-spacing: 0; }
+
+/* ==========================================================================
+   Customer Protection & Return / Help & Support Hub text card
+   ========================================================================== */
+.policy-notice-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.policy-notice-card p {
+  margin: 0;
+  font-size: clamp(14px, 1.6vw, 15.5px);
+  line-height: 1.75;
+  color: #334155;
+}
+.policy-notice-link { color: #0369a1; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+
+/* ==========================================================================
+   Login / Register (logo on top, simple centred card)
+   ========================================================================== */
+.auth-page-v2 { max-width: 460px !important; padding: 16px 20px 56px !important; }
+.auth-brand-block { display: flex; justify-content: center; padding: 8px 0 18px; border-bottom: 1px solid #f1f1f3; margin-bottom: 22px; }
+.auth-brand-logo { width: min(300px, 78vw); height: auto; object-fit: contain; }
+.auth-page-v2 .auth-title-row { text-align: center; margin-bottom: 18px; }
+.auth-page-v2 .auth-title-row .collection-main-title { font-size: clamp(22px, 5vw, 28px); letter-spacing: 0.06em; }
+.auth-page-v2 .account-card-box { width: 100%; }
+.auth-page-v2 .auth-form-card { display: flex; flex-direction: column; gap: 16px; }
+.auth-page-v2 .input-field-group { display: flex; flex-direction: column; gap: 7px; margin: 0; }
+.auth-page-v2 .input-field-group label { font-size: 13px; font-weight: 700; color: #334155; }
+.auth-page-v2 .input-field-group input {
+  width: 100%; height: 48px; padding: 0 16px; border: 1px solid #d1d5db; border-radius: 12px;
+  background: #ffffff; font-size: 15px; color: #0f172a; outline: none; box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.auth-page-v2 .input-field-group input::placeholder { color: #9ca3af; }
+.auth-page-v2 .input-field-group input:focus { border-color: #0f172a; box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08); }
+.auth-page-v2 .auth-form-card button[type='submit'] {
+  width: 100%; height: 50px; margin-top: 4px; border: none; border-radius: 12px; background: #000000; color: #ffffff;
+  font-size: 16px; font-weight: 800; letter-spacing: 0.01em; cursor: pointer;
+}
+.auth-page-v2 .auth-form-card button[type='submit']:hover { background: #1f2937; }
+.auth-page-v2 .auth-toggle-text { text-align: left; }
+.auth-page-v2 .auth-toggle-text button { background: none; border: none; padding: 0; font-size: 14.5px; color: #111827; cursor: pointer; }
+.auth-page-v2 .auth-toggle-text button:hover { text-decoration: underline; }

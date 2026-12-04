@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { InclGst } from '@/components/gst-note';
 import { Link } from 'wouter';
 import {
   Check,
@@ -271,6 +272,7 @@ export function MyntraItemCard({
           <del className="myntra-strike-price">
             {formatPrice(itemMrp * item.quantity)}
           </del>
+          <InclGst />
           <span className="myntra-discount-tag">
             {discountPct}% Off
           </span>
@@ -358,6 +360,7 @@ export function MyntraItemCard({
                 <h4 className="ecommerce-size-product-title">{item.title}</h4>
                 <div className="ecommerce-size-price-row">
                   <span className="ecommerce-size-current-price">{formatPrice(item.price)}</span>
+                  <InclGst />
                   {itemMrp > item.price && (
                     <>
                       <del className="ecommerce-size-mrp-price">{formatPrice(itemMrp)}</del>
@@ -413,7 +416,7 @@ export function MyntraItemCard({
 
                       <div className="ecommerce-size-card-right">
                         <span className="text-xs font-black text-neutral-900 mr-2">
-                          {formatPrice(cardPrice)}
+                          {formatPrice(cardPrice)} <InclGst />
                         </span>
                         <div className={`ecommerce-size-radio ${isSelected ? 'checked' : ''}`}>
                           {isSelected && <Check size={12} strokeWidth={3} className="text-white" />}
@@ -876,7 +879,7 @@ export function MyntraPriceDetails({
 
         {/* Total Amount */}
         <div className="myntra-price-total-line">
-          <span className="myntra-total-label">Total Amount</span>
+          <span className="myntra-total-label">Total Amount <InclGst /></span>
           <span className="myntra-total-value">{formatPrice(total)}</span>
         </div>
       </div>
@@ -972,7 +975,7 @@ export function MyntraPriceDetails({
             <div className="myntra-min-order-breakdown-box">
               <div className="myntra-min-order-row">
                 <span>Current Bag Total:</span>
-                <span className="myntra-min-order-row-val font-semibold">{formatPrice(total)}</span>
+                <span className="myntra-min-order-row-val font-semibold">{formatPrice(total)} <InclGst /></span>
               </div>
               <div className="myntra-min-order-row">
                 <span>Minimum Target:</span>

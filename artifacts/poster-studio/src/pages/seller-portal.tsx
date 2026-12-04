@@ -1405,24 +1405,24 @@ export function SellerStorePage() {
   return (
     <main className="seller-scope bg-[#f8f9fa] pb-16">
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-center">
-          {state.store.logoUrl ? (
-            <img src={state.store.logoUrl} alt={`${state.store.businessName} logo`} className="h-20 w-20 shrink-0 rounded-2xl border border-slate-200 bg-white object-cover md:h-24 md:w-24" />
-          ) : (
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-3xl font-black text-white md:h-24 md:w-24">
-              {String(state.store.businessName || 'S').trim().charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Seller on DUNGEONS</span>
-            <h1 className="text-2xl font-black text-slate-900 md:text-3xl">{state.store.businessName}</h1>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-              {(state.store.city || state.store.state) && <span>📍 {[state.store.city, state.store.state].filter(Boolean).join(', ')}</span>}
-              <span>{state.products.length} product{state.products.length === 1 ? '' : 's'}</span>
-              {state.store.approvedAt && <span>Selling since {new Date(state.store.approvedAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>}
-            </p>
-            {state.store.description && <p className="max-w-3xl whitespace-pre-wrap text-sm text-slate-700">{state.store.description}</p>}
+        {/* Logo with the shop name beside it, then product count and details below */}
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 md:py-8">
+          <div className="flex items-center gap-4 md:gap-5">
+            {state.store.logoUrl ? (
+              <img src={state.store.logoUrl} alt={`${state.store.businessName} logo`} className="h-20 w-20 shrink-0 rounded-2xl border border-slate-200 bg-white object-cover md:h-24 md:w-24" />
+            ) : (
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-3xl font-black text-white md:h-24 md:w-24">
+                {String(state.store.businessName || 'S').trim().charAt(0).toUpperCase()}
+              </div>
+            )}
+            <h1 className="min-w-0 break-words text-2xl font-black uppercase leading-tight text-slate-900 md:text-3xl">{state.store.businessName}</h1>
           </div>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+            <span>{state.products.length} product{state.products.length === 1 ? '' : 's'}</span>
+            {state.store.approvedAt && <span>Selling since {new Date(state.store.approvedAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>}
+            {(state.store.city || state.store.state) && <span>📍 {[state.store.city, state.store.state].filter(Boolean).join(', ')}</span>}
+          </p>
+          {state.store.description && <p className="max-w-3xl whitespace-pre-wrap text-sm text-slate-700">{state.store.description}</p>}
         </div>
         {categories.length > 1 && (
           <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by category">

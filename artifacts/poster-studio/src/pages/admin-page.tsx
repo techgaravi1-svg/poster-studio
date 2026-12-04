@@ -41,6 +41,7 @@ import {
 import './admin.css';
 import { AdminSellersPanel } from '@/pages/admin-sellers-panel';
 import { AdminHeroSlidesPanel } from '@/pages/admin-hero-slides-panel';
+import { AdminGstReportCard } from '@/pages/admin-gst-report';
 import { AdminProductDetailsEditor } from '@/pages/admin-product-details-editor';
 import { getDefaultProductDetails, normalizeProductDetails, type ProductDetails } from '@/lib/product-details';
 import {
@@ -2342,6 +2343,7 @@ export function AdminDashboardPage() {
             {/* ===================================================== */}
             {activeTab === 'orders' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <AdminGstReportCard authFetch={authFetch} showToast={showToast} />
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <div style={{ position: 'relative', width: '280px' }}>

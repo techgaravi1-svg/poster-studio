@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { InclGst } from '@/components/gst-note';
 import { Link, useLocation, useParams, useSearch } from 'wouter';
 import {
   ArrowLeft,
@@ -1123,11 +1124,6 @@ export function CollectionPage({ bestsellers = false }: { bestsellers?: boolean;
               <h1 className="collection-main-title" style={{ textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: '24px', fontWeight: 900 }}>
                 {activeCategory.name}
               </h1>
-              {activeCategory.description && (
-                <p className="collection-sub-text" style={{ marginTop: '4px', color: '#64748b', fontSize: '13px' }}>
-                  {activeCategory.description}
-                </p>
-              )}
               {isWallArtPage && (
                 <div className="category-pills-bar wall-art-pills-bar">
                   <div className="category-pills-scroll">
@@ -1677,17 +1673,8 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
           {discountPct > 0 && (
             <span className="product-discount-pill">{discountPct}% OFF</span>
           )}
+          <InclGst className="incl-gst-block" />
         </div>
-
-        {/* OPTIONAL ARTWORK / PRODUCT DESCRIPTION FROM ADMIN */}
-        {product.description && product.description.trim().length > 0 && (
-          <div className="product-custom-description-card">
-            <div className="product-custom-description-heading">
-              <span>{isPoster ? 'ARTWORK DESCRIPTION' : 'PRODUCT DESCRIPTION & SPECS'}</span>
-            </div>
-            <p className="product-custom-description-body">{product.description}</p>
-          </div>
-        )}
 
         {/* SIZE SELECTOR OR STANDARD PRODUCT BADGE */}
         {isPoster ? (
@@ -1865,7 +1852,6 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
         <PaymentTrustBadges />
 
         {/* 6b. SELLER CARD (marketplace products only) */}
-        {product.soldBy && <SellerInfoCard slug={product.soldBy.slug} name={product.soldBy.name} />}
 
         {/* 7. ACCORDIONS (PRODUCT FEATURES, IMPORTANT NOTES, SHIPPING): text written by the admin */}
         <div className="product-accordions-wrap">
@@ -2792,7 +2778,7 @@ export function CustomPage() {
 
             <div className="custom-price-total">
               <span>Total Price:</span>
-              <strong>{formatPrice(stripTotalPrice)}</strong>
+              <strong>{formatPrice(stripTotalPrice)} <InclGst /></strong>
             </div>
 
             <button
@@ -2958,7 +2944,7 @@ export function CustomPage() {
 
             <div className="custom-price-total">
               <span>Total Price:</span>
-              <strong>{formatPrice(pocketTotalPrice)}</strong>
+              <strong>{formatPrice(pocketTotalPrice)} <InclGst /></strong>
             </div>
 
             <button
@@ -3108,7 +3094,7 @@ export function CustomPage() {
               className="btn-buy-it-now-blue mt-4"
               onClick={handleAddPosterToCart}
             >
-              ADD TO BAG • RS. {posterUnitCost}.00
+              ADD TO BAG • RS. {posterUnitCost}.00 <span className="incl-gst-inline">incl. GST</span>
             </button>
 
             <button
@@ -3244,7 +3230,7 @@ export function CustomPage() {
             </ul>
 
             <button type="button" className="btn-buy-it-now-blue mt-4" onClick={handleAddWallArtToCart}>
-              ADD TO BAG • RS. {wallArtOption.price}.00
+              ADD TO BAG • RS. {wallArtOption.price}.00 <span className="incl-gst-inline">incl. GST</span>
             </button>
 
             <button type="button" className="btn-new-order-outline" onClick={handleNewWallArtOrder}>
@@ -3412,6 +3398,7 @@ export function WishlistPage() {
                       </Link>
                       <div className="product-price-row">
                         <span className="current-price">{formatPrice(product.price)}</span>
+                        <InclGst className="incl-gst-card" />
                         {product.compareAtPrice > product.price && (
                           <del className="compare-price">{formatPrice(product.compareAtPrice)}</del>
                         )}
@@ -4257,7 +4244,7 @@ export function OrderSuccessPage() {
                   </div>
                 </div>
                 <div className="compact-item-price">
-                  {formatPrice(item.price * item.quantity)}
+                  {formatPrice(item.price * item.quantity)} <InclGst />
                 </div>
               </div>
             ))}
@@ -4301,7 +4288,7 @@ export function OrderSuccessPage() {
                 </div>
                 <div className="breakdown-row total-highlight">
                   <span>Total Paid:</span>
-                  <span>{formatPrice(order.total)}</span>
+                  <span>{formatPrice(order.total)} <InclGst /></span>
                 </div>
               </div>
             </div>
@@ -4524,8 +4511,13 @@ export function AccountPage() {
   };
 
   return (
-    <main className="postgenz-account-page">
-      <div className="collection-top-header">
+    <main className="postgenz-account-page auth-page-v2">
+      {!demoUser && (
+        <div className="auth-brand-block">
+          <img src="/assets/dungeons-splash-4k.png" alt="DUNGEONS - Within the Dungeons, Treasures Await" width="318" height="224" className="auth-brand-logo" />
+        </div>
+      )}
+      <div className="collection-top-header auth-title-row">
         <h1 className="collection-main-title">{demoUser ? 'MY ACCOUNT' : isRegister ? 'REGISTER' : 'LOG IN'}</h1>
       </div>
 
@@ -4583,28 +4575,6 @@ export function AccountPage() {
         )}
       </div>
 
-      <div className="account-partner-card">
-        <div className="account-partner-header">
-          <div className="partner-icon-circle">
-            <Store size={20} />
-          </div>
-          <div>
-            <h3 className="partner-card-title">Partner With Us</h3>
-            <p className="partner-card-sub">Got cool home decor products to sell? We might be looking for you!</p>
-          </div>
-        </div>
-        <p className="partner-card-body">
-          Dungeons is an up-and-coming home decor e-commerce platform bringing together unique, creative and eye-catching products to help people make their spaces truly their own. We&apos;re expanding our collection and looking to partner with retailers, independent brands, artists and businesses who have something interesting to offer.
-        </p>
-        <Link
-          href="/partner"
-          className="btn-partner-email-cta"
-          title="Send your shop details and documents to become a DUNGEONS seller"
-        >
-          <Mail size={16} />
-          <span>Partner With Us — Send Details</span>
-        </Link>
-      </div>
     </main>
   );
 }
@@ -4735,7 +4705,7 @@ export function OrdersPage() {
 
                       <div className="meta-info-item">
                         <span className="meta-item-label">Total Amount</span>
-                        <span className="meta-item-value">{formatPrice(order.total)}</span>
+                        <span className="meta-item-value">{formatPrice(order.total)} <InclGst /></span>
                       </div>
 
                       <div className="meta-info-item">

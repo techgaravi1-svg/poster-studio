@@ -11,6 +11,7 @@ import sellerRouter from './seller';
 import heroSlidesRouter from './hero-slides';
 import productDetailsRouter from './product-details';
 import partnerRouter from './partner';
+import reportsRouter from './reports';
 
 const router: Router = Router();
 
@@ -26,5 +27,6 @@ router.use(sellerRouter);
 router.use(heroSlidesRouter);
 router.use(productDetailsRouter);
 router.use(partnerRouter);
+router.use(reportsRouter);
 
 export default router;
