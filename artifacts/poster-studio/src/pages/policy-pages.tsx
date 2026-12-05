@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ReplacementPolicyText } from '@/components/replacement-policy';
 import { Link, useLocation } from 'wouter';
 import {
   HelpCircle,
@@ -199,13 +200,7 @@ function ReplacementPolicyNotice() {
   return (
     <div className="policy-notice-card">
       <p>
-        Because every item is made on demand, we can&apos;t accept returns or exchanges for a change of mind, an order placed by
-        mistake, the wrong size or design being selected, or minor colour differences between your screen and the final printed
-        product. We will gladly offer a replacement if your item arrives damaged, defective, or different from what you ordered.
-        To make a claim, email us at{' '}
-        <a href="mailto:dungeons.support@gmail.com" className="policy-notice-link">dungeons.support@gmail.com</a>{' '}
-        within 2 days of delivery with your order number, and a clear, unedited unboxing video. Once approved, we&apos;ll send your
-        replacement at no extra cost.
+        <ReplacementPolicyText linkClassName="policy-notice-link" />
       </p>
     </div>
   );

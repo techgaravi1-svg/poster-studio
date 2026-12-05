@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { InclGst } from '@/components/gst-note';
+import { ReplacementPolicyText } from '@/components/replacement-policy';
 import { Link, useLocation, useParams, useSearch } from 'wouter';
 import {
   ArrowLeft,
@@ -252,7 +253,7 @@ export function HomePage() {
       id: 'custom-wall-art',
       title: 'Custom Wall Art',
       subtitle: 'Your photo or artwork as gallery-style canvas wall art',
-      image: optimizeCloudinary('https://res.cloudinary.com/pyjyrmry/image/upload/v1793349694/dungeons_store_assets/circle-2_3df893.jpg', 600, 80),
+      image: '/assets/custom-wall-art-frame.webp',
       link: '/custom?type=wallart',
       available: true,
     },
@@ -1493,7 +1494,7 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   const [selectedSize, setSelectedSize] = useState<PosterSize>(() => getDefaultSize(product));
   const [frameColor, setFrameColor] = useState<WallArtFrameColor>(() => ((frameOptions[0] as WallArtFrameColor) || 'Black'));
   const [quantity, setQuantity] = useState(1);
-  const [openAccordion, setOpenAccordion] = useState<string | null>('features');
+  const [openAccordion, setOpenAccordion] = useState<string | null>(() => (product.description && product.description.trim() ? 'description' : 'features'));
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [offerModalOpen, setOfferModalOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -1853,27 +1854,40 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
 
         {/* 6b. SELLER CARD (marketplace products only) */}
 
-        {/* 7. ACCORDIONS (PRODUCT FEATURES, IMPORTANT NOTES, SHIPPING): text written by the admin */}
+        {/* 7. ACCORDIONS: description, features and shipping are written by the admin / seller; Important Notes are the same for every product */}
         <div className="product-accordions-wrap">
-          {/* ACCORDION 1: PRODUCT FEATURES */}
-          {((product.description && product.description.trim().length > 0) || pageDetails.features.length > 0) && (
+          {/* ACCORDION 1: PRODUCT DESCRIPTION */}
+          {product.description && product.description.trim().length > 0 && (
+          <div className="accordion-block">
+            <button
+              type="button"
+              className="accordion-toggle-btn"
+              onClick={() => toggleAccordion('description')}
+            >
+              <span>PRODUCT DESCRIPTION</span>
+              <span className="accordion-indicator">{openAccordion === 'description' ? '−' : '+'}</span>
+            </button>
+            {openAccordion === 'description' && (
+              <div className="accordion-inner-content">
+                <p className="product-description-text" style={{ whiteSpace: 'pre-line', margin: 0 }}>{product.description}</p>
+              </div>
+            )}
+          </div>
+          )}
+
+          {/* ACCORDION 2: PRODUCT FEATURES */}
+          {pageDetails.features.length > 0 && (
           <div className="accordion-block">
             <button
               type="button"
               className="accordion-toggle-btn"
               onClick={() => toggleAccordion('features')}
             >
-              <span>{isPoster ? 'PRODUCT FEATURES' : 'CRAFTSMANSHIP & SPECIFICATIONS'}</span>
+              <span>PRODUCT FEATURES</span>
               <span className="accordion-indicator">{openAccordion === 'features' ? '−' : '+'}</span>
             </button>
             {openAccordion === 'features' && (
               <div className="accordion-inner-content">
-                {product.description && product.description.trim().length > 0 && (
-                  <div className="feature-item">
-                    <strong>{isPoster ? 'Artwork Details & Story' : 'Product Story & Materials'}</strong>
-                    <p>{product.description}</p>
-                  </div>
-                )}
                 {pageDetails.features.map((item, idx) => (
                   <div className="feature-item" key={`f-${idx}`}>
                     {item.title && <strong>{item.title}</strong>}
@@ -1885,8 +1899,7 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
           </div>
           )}
 
-          {/* ACCORDION 2: IMPORTANT NOTES */}
-          {pageDetails.notes.length > 0 && (
+          {/* ACCORDION 3: IMPORTANT NOTES (same replacement policy for every product) */}
           <div className="accordion-block">
             <button
               type="button"
@@ -1898,18 +1911,14 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
             </button>
             {openAccordion === 'notes' && (
               <div className="accordion-inner-content">
-                {pageDetails.notes.map((item, idx) => (
-                  <div className="feature-item" key={`n-${idx}`}>
-                    {item.title && <strong>{item.title}</strong>}
-                    {item.text && <p>{item.text}</p>}
-                  </div>
-                ))}
+                <p style={{ margin: 0, lineHeight: 1.7 }}>
+                  <ReplacementPolicyText />
+                </p>
               </div>
             )}
           </div>
-          )}
 
-          {/* ACCORDION 3: SHIPPING */}
+          {/* ACCORDION 4: SHIPPING */}
           {pageDetails.shipping.length > 0 && (
           <div className="accordion-block">
             <button
@@ -1936,18 +1945,6 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
 
 
 
-        {/* 9. NOTICE HIGHLIGHT BOX: repeats the admin's "adhesive" note (posters only) */}
-        {(() => {
-          if (!isPoster || isWallArtCategory(product.category)) return null;
-          const notice = pageDetails.notes.find((n) => /adhesive/i.test(n.title));
-          if (!notice) return null;
-          return (
-            <div className="notice-highlight-card">
-              <h4 className="notice-card-title">{notice.title}</h4>
-              {notice.text && <p className="notice-card-desc">{notice.text}</p>}
-            </div>
-          );
-        })()}
       </section>
     </div>
 
@@ -2070,28 +2067,97 @@ const WALL_ART_SIZES: Array<{ key: WallArtSizeKey; label: string; dims: string; 
   { key: 'A5', label: 'A5', dims: '14.8 × 21 cm', price: 0, active: false },
 ];
 
+/**
+ * Custom printed textiles. Prices must match CUSTOM_PRODUCT_PRICES in artifacts/api-server/src/lib/pricing.ts.
+ * `area` is where the customer's image sits on the mockup photo (percent of the image), for the live preview.
+ */
+type TextileType = 'flag' | 'pillow' | 'bedsheet';
+type CustomFormat = 'strip' | 'pocket' | 'poster' | 'wallart' | TextileType;
+const CUSTOM_TEXTILES: Array<{
+  type: TextileType;
+  productId: string;
+  name: string;
+  cardDesc: string;
+  mockup: string;
+  sizes: Array<{ key: string; label: string; price: number }>;
+  area: { left: number; top: number; width: number; height: number; radius: number };
+  features: string[];
+  /** true = card shows "Coming Soon" (blurred) and the builder can't be opened */
+  comingSoon?: boolean;
+}> = [
+  {
+    type: 'flag',
+    productId: 'custom-flag',
+    comingSoon: true,
+    name: 'Custom Printed Flags',
+    cardDesc: 'Your photo, logo or artwork printed on a soft wall flag with metal eyelets, ready to hang.',
+    mockup: '/assets/custom-printed-flag.webp',
+    sizes: [{ key: '3x2ft', label: '3 × 2 ft', price: 499 }],
+    area: { left: 16, top: 16, width: 68, height: 68, radius: 0 },
+    features: ['Full-colour print on soft polyester fabric', 'Metal eyelets in the corners for easy hanging', 'Fade-resistant, washable print'],
+  },
+  {
+    type: 'pillow',
+    productId: 'custom-pillow-case',
+    comingSoon: true,
+    name: 'Custom Printed Pillow Case',
+    cardDesc: 'Turn a favourite photo into a cushion cover with a hidden zip. Pillow insert not included.',
+    mockup: '/assets/custom-printed-pillow-case.webp',
+    sizes: [{ key: '12x18in', label: '12 × 18 in', price: 399 }],
+    area: { left: 14, top: 26, width: 72, height: 42, radius: 14 },
+    features: ['Soft cotton-feel fabric, printed on the front', 'Hidden zip closure', 'Cover only, pillow insert not included'],
+  },
+  {
+    type: 'bedsheet',
+    productId: 'custom-bedsheet',
+    comingSoon: true,
+    name: 'Custom Printed Bedsheet',
+    cardDesc: 'Print your own design, photo collage or pattern on a full double bedsheet.',
+    mockup: '/assets/custom-printed-bedsheet.webp',
+    sizes: [{ key: 'double', label: 'Double (approx. 90 × 100 in)', price: 1499 }],
+    area: { left: 13, top: 25, width: 75, height: 51, radius: 10 },
+    features: ['Edge-to-edge print on a double bedsheet', 'Soft, breathable fabric', 'Colour-fast print that survives washing'],
+  },
+];
+const isTextileType = (t: string | null): t is TextileType =>
+  (t === 'flag' || t === 'pillow' || t === 'bedsheet') && !CUSTOM_TEXTILES.find((x) => x.type === t)?.comingSoon;
+
+/** Custom products announced but not orderable yet (cards only). */
+const CUSTOM_COMING_SOON: Array<{ name: string; desc: string; image: string }> = [
+  { name: 'Custom Printed Curtains', desc: 'Your photo or pattern printed on eyelet curtains for your window.', image: '/assets/custom-printed-curtains.webp' },
+  { name: 'Custom Printed Rugs & Carpets', desc: 'Turn your artwork into a soft printed rug or carpet for any room.', image: '/assets/custom-printed-rugs.webp' },
+];
+
 export function CustomPage() {
   const [location] = useLocation();
   const [toast, setToast] = useState('');
 
   // Check initial type from query params or URL (strip and pocket are coming soon)
-  const getUrlType = (): 'strip' | 'pocket' | 'poster' | 'wallart' | null => {
+  const getUrlType = (): CustomFormat | null => {
     try {
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get('type');
-      if (t === 'poster' || t === 'wallart') return t;
+      if (t === 'poster' || t === 'wallart' || isTextileType(t)) return t as CustomFormat;
     } catch { /* ignore */ }
     return null;
   };
 
-  const [selectedType, setSelectedType] = useState<'strip' | 'pocket' | 'poster' | 'wallart' | null>(getUrlType);
+  const [selectedType, setSelectedType] = useState<CustomFormat | null>(getUrlType);
 
   useEffect(() => {
     const t = getUrlType();
     if (t) setSelectedType(t);
   }, [location]);
 
-  const selectFormat = (type: 'strip' | 'pocket' | 'poster' | 'wallart') => {
+  // Browser Back / Forward between /custom?type=... pages (same path, so the router doesn't re-render)
+  useEffect(() => {
+    const onPop = () => setSelectedType(getUrlType());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const selectFormat = (type: CustomFormat) => {
     setSelectedType(type);
     window.history.pushState(null, '', `/custom?type=${type}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2315,6 +2381,71 @@ export function CustomPage() {
   const handleNewWallArtOrder = () => {
     setToast(addWallArtToCart() ? 'Previous wall art moved to Bag! Ready for your new order.' : 'Ready for new custom wall art order!');
     resetWallArt();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.setTimeout(() => setToast(''), 3000);
+  };
+
+  // 5. CUSTOM PRINTED TEXTILES (flag / pillow case / bedsheet)
+  const textile = isTextileType(selectedType) ? CUSTOM_TEXTILES.find((t) => t.type === selectedType) || null : null;
+  const [textilePhoto, setTextilePhoto] = useState<string | null>(null);
+  const [textileSizeKey, setTextileSizeKey] = useState<string>('');
+  const textileInputRef = useRef<HTMLInputElement>(null);
+  const textileSize = textile ? textile.sizes.find((s) => s.key === textileSizeKey) || textile.sizes[0] : null;
+  useEffect(() => {
+    // switching between flag / pillow / bedsheet starts a fresh design
+    setTextilePhoto(null);
+    setTextileSizeKey('');
+  }, [selectedType]);
+
+  const handleTextileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setTextilePhoto(await compressCustomImage(file, 1600, 0.86));
+    } catch (err: any) {
+      setToast(err.message || 'Error 400: Upload failed');
+      window.setTimeout(() => setToast(''), 3000);
+    }
+  };
+
+  const addTextileToCart = () => {
+    if (!textile || !textileSize || !textilePhoto) return false;
+    store.addToCart({
+      productId: textile.productId,
+      slug: textile.productId,
+      title: `${textile.name} (${textileSize.label.replace(/\s*\(.*\)$/, '')})`,
+      price: textileSize.price,
+      size: textileSize.key as PosterSize,
+      quantity: 1,
+      orientation: 'portrait',
+      artTreatment: 'art-signal',
+      customUpload: {
+        name: `${textile.productId}_${textileSize.key}_${Date.now()}`,
+        preview: textilePhoto,
+        customType: textile.name,
+        format: textileSize.key,
+      },
+    });
+    return true;
+  };
+
+  const handleAddTextileToCart = () => {
+    if (!textile) return;
+    if (!addTextileToCart()) {
+      setToast(`Please upload your image for the ${textile.name.toLowerCase()} before adding to bag!`);
+      window.setTimeout(() => setToast(''), 3000);
+      return;
+    }
+    setToast(`${textile.name} added to bag! Ready for another order.`);
+    setTextilePhoto(null);
+    window.setTimeout(() => setToast(''), 3000);
+  };
+
+  const handleNewTextileOrder = () => {
+    if (!textile) return;
+    setToast(addTextileToCart() ? 'Previous design moved to Bag! Ready for your new order.' : 'Ready for a new design!');
+    setTextilePhoto(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     window.setTimeout(() => setToast(''), 3000);
   };
@@ -2562,7 +2693,7 @@ export function CustomPage() {
           {/* Box 2: Custom Wall Art (canvas) */}
           <div className="custom-selection-box-card">
             <div className="box-media-wrap">
-              <img src="https://res.cloudinary.com/pyjyrmry/image/upload/v1793349694/dungeons_store_assets/circle-2_3df893.jpg" alt="Custom Wall Art" className="box-thumb-img" loading="lazy" />
+              <img src="/assets/custom-wall-art-frame.webp" alt="Custom Wall Art" className="box-thumb-img" loading="lazy" width="1000" height="1000" />
             </div>
             <div className="box-body-wrap">
               <h2 className="box-title">Custom Wall Art</h2>
@@ -2582,8 +2713,46 @@ export function CustomPage() {
             </div>
           </div>
 
+          {/* Boxes: Custom printed flag / pillow case / bedsheet */}
+          {[
+            ...CUSTOM_TEXTILES.map((t) => ({ key: t.type, name: t.name, desc: t.cardDesc, image: t.mockup, soon: Boolean(t.comingSoon), type: t.type as TextileType | null, from: Math.min(...t.sizes.map((s) => s.price)) })),
+            ...CUSTOM_COMING_SOON.map((c) => ({ key: c.name, name: c.name, desc: c.desc, image: c.image, soon: true, type: null, from: 0 })),
+          ].map((card) => (
+            <div className={`custom-selection-box-card ${card.soon ? 'custom-card-soon' : ''}`} key={card.key}>
+              <div className="box-media-wrap">
+                <img src={card.image} alt={card.name} className="box-thumb-img" loading="lazy" width="1000" height="1000" />
+                {card.soon && <span className="custom-soon-badge">COMING SOON</span>}
+              </div>
+              <div className="box-body-wrap">
+                <h2 className="box-title">{card.name}</h2>
+                <p className="box-desc">{card.desc}</p>
+                <div className="box-footer-row">
+                  {card.soon || !card.type ? (
+                    <>
+                      <span className="box-price-hint text-neutral-400">Launching Soon</span>
+                      <button
+                        type="button"
+                        disabled
+                        className="btn-design-now-highlight opacity-50 cursor-not-allowed select-none bg-neutral-200 text-neutral-600 border border-neutral-300 shadow-none"
+                      >
+                        COMING SOON
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="box-price-hint">Starting from Rs. {card.from}</span>
+                      <button type="button" className="btn-design-now-highlight" onClick={() => card.type && selectFormat(card.type)}>
+                        DESIGN NOW →
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+
           {/* Box 3: Custom Photobooth Strip (Coming Soon) */}
-          <div className="custom-selection-box-card">
+          <div className="custom-selection-box-card custom-card-soon">
             <div className="box-media-wrap">
               <img src="https://res.cloudinary.com/pyjyrmry/image/upload/v1793352215/dungeons_hero_assets/photobooth_strip_new.jpg" alt="Custom Photobooth Strip" className="box-thumb-img" />
             </div>
@@ -2606,7 +2775,7 @@ export function CustomPage() {
           </div>
 
           {/* Box 4: Mini Pocket Photos (Coming Soon) */}
-          <div className="custom-selection-box-card">
+          <div className="custom-selection-box-card custom-card-soon">
             <div className="box-media-wrap">
               <img src="https://res.cloudinary.com/pyjyrmry/image/upload/v1793349695/dungeons_store_assets/minipocket_1d50a9.jpg" alt="Mini Pocket Photos" className="box-thumb-img" />
             </div>
@@ -3239,6 +3408,107 @@ export function CustomPage() {
             <p className="new-order-subtext">
               Your uploaded design is saved in Bag. Tap above to customize another order.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 5. CUSTOM PRINTED FLAG / PILLOW CASE / BEDSHEET */}
+      {/* ======================================================== */}
+      {textile && textileSize && (
+        <div className="custom-studio-content">
+          <div className="wallpaper-live-preview-wrap">
+            <div className={`textile-mockup textile-${textile.type}`}>
+              <img src={textile.mockup} alt={`${textile.name} preview`} className="textile-mockup-img" width="1000" height="1000" />
+              {textilePhoto ? (
+                <img
+                  src={textilePhoto}
+                  alt={`Your design on the ${textile.name.toLowerCase()}`}
+                  className="textile-print-overlay"
+                  style={{
+                    left: `${textile.area.left}%`,
+                    top: `${textile.area.top}%`,
+                    width: `${textile.area.width}%`,
+                    height: `${textile.area.height}%`,
+                    borderRadius: `${textile.area.radius}px`,
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="textile-upload-hotspot"
+                  onClick={() => textileInputRef.current?.click()}
+                  style={{ left: `${textile.area.left}%`, top: `${textile.area.top}%`, width: `${textile.area.width}%`, height: `${textile.area.height}%` }}
+                  aria-label="Upload your image"
+                />
+              )}
+              {textilePhoto && (
+                <span
+                  className="textile-print-shade"
+                  aria-hidden="true"
+                  style={{ left: `${textile.area.left}%`, top: `${textile.area.top}%`, width: `${textile.area.width}%`, height: `${textile.area.height}%`, borderRadius: `${textile.area.radius}px` }}
+                />
+              )}
+              {textilePhoto && (
+                <button type="button" className="btn-change-wallpaper-img textile-change-btn" onClick={() => textileInputRef.current?.click()}>
+                  Change Image
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="custom-options-controls">
+            <h2 className="editor-heading">Customize Your {textile.name.replace('Custom Printed ', '')}</h2>
+            <p className="editor-subheading">Upload your photo, logo or artwork. The preview shows how it will look once printed.</p>
+
+            <input ref={textileInputRef} type="file" accept="image/*" onChange={handleTextileUpload} className="hidden" />
+
+            {textilePhoto ? (
+              <div className="photo-uploaded-chip">
+                <Check size={16} className="text-emerald-500" />
+                <span>Image loaded successfully</span>
+                <button type="button" className="text-button" onClick={() => textileInputRef.current?.click()}>
+                  Replace
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="wallpaper-upload-box textile-upload-box" onClick={() => textileInputRef.current?.click()}>
+                <UploadCloud size={28} />
+                <strong>Upload Your Image</strong>
+                <span>High-resolution JPG or PNG works best</span>
+              </button>
+            )}
+
+            <div className="control-group">
+              <label className="control-label">Size</label>
+              <div className="wa-uniform-row">
+                {textile.sizes.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    className={`option-pill wa-uniform-btn ${textileSize.key === s.key ? 'active-pill' : ''}`}
+                    onClick={() => setTextileSizeKey(s.key)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <ul className="wall-art-features">
+              {textile.features.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+
+            <button type="button" className="btn-buy-it-now-blue mt-4" onClick={handleAddTextileToCart}>
+              ADD TO BAG • RS. {textileSize.price}.00 <span className="incl-gst-inline">incl. GST</span>
+            </button>
+
+            <button type="button" className="btn-new-order-outline" onClick={handleNewTextileOrder}>
+              + Create New Order
+            </button>
+            <p className="new-order-subtext">Your uploaded design is saved in Bag. Tap above to customize another order.</p>
           </div>
         </div>
       )}

@@ -95579,7 +95579,11 @@ var CUSTOM_PRODUCT_PRICES = {
   "custom-wall-poster": { A5: 90, A4: 130, A3: 160 },
   // Keep in sync with WALL_ART_SIZES in poster-studio/src/pages/store-pages.tsx
   // A4 is on sale now; small/medium/large stay so carts from before the switch still check out
-  "custom-wall-art": { A4: 699, small: 699, medium: 999, large: 1599 }
+  "custom-wall-art": { A4: 699, small: 699, medium: 999, large: 1599 },
+  // Custom printed textiles (keep in sync with CUSTOM_TEXTILES in poster-studio/src/pages/store-pages.tsx)
+  "custom-flag": { "3x2ft": 499 },
+  "custom-pillow-case": { "12x18in": 399 },
+  "custom-bedsheet": { double: 1499 }
 };
 function isCustomProductId(productId) {
   return productId in CUSTOM_PRODUCT_PRICES;
@@ -98341,6 +98345,38 @@ router11.put("/admin/product-details/:productId", requireAdminAuth, async (req, 
     return res.status(500).json({ success: false, error: "Failed to save product details" });
   }
 });
+async function ownedProductId(req) {
+  const session = req.sellerSession;
+  if (!session?.sellerId) return null;
+  const product = await prisma.product.findFirst({ where: { id: String(req.params.productId), sellerId: session.sellerId }, select: { id: true } });
+  return product?.id ?? null;
+}
+router11.get("/seller/products/:productId/details", requireSellerAuth, async (req, res) => {
+  try {
+    const productId = await ownedProductId(req);
+    if (!productId) return res.status(404).json({ success: false, error: "Listing not found." });
+    const detail = await prisma.productDetail.findUnique({ where: { productId } });
+    return res.json({ success: true, details: detail ? serialize2(detail) : null });
+  } catch (error) {
+    if (isSchemaMissing3(error)) return res.json({ success: true, details: null, configured: false });
+    return res.status(500).json({ success: false, error: "Could not load the listing details." });
+  }
+});
+router11.put("/seller/products/:productId/details", requireSellerAuth, async (req, res) => {
+  const parsed = DetailsSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.issues.map((i) => i.message).join(", ") });
+  try {
+    const productId = await ownedProductId(req);
+    if (!productId) return res.status(404).json({ success: false, error: "Listing not found." });
+    const data = { features: parsed.data.features, shipping: parsed.data.shipping, notes: [] };
+    const detail = await prisma.productDetail.upsert({ where: { productId }, create: { productId, ...data }, update: { features: data.features, shipping: data.shipping } });
+    return res.json({ success: true, details: serialize2(detail) });
+  } catch (error) {
+    if (isSchemaMissing3(error)) return res.status(503).json({ success: false, error: "Product details are not available yet. Please try again later." });
+    logger.error({ err: error }, "seller save product details failed");
+    return res.status(500).json({ success: false, error: "Could not save the listing details." });
+  }
+});
 var product_details_default = router11;
 
 // src/routes/partner.ts
@@ -98656,6 +98692,9 @@ var PRODUCT_TYPES = [
   { type: "Posters", hsn: "4911" },
   { type: "Wall Art", hsn: "4911" },
   { type: "Custom Prints", hsn: "4911" },
+  { type: "Custom Flags", hsn: "6307" },
+  { type: "Custom Pillow Covers", hsn: "6304" },
+  { type: "Custom Bedsheets", hsn: "6302" },
   { type: "Mirrors", hsn: "7009" },
   { type: "Bean Bags", hsn: "9401" },
   { type: "Wall Mounts", hsn: "9403" },
@@ -98679,7 +98718,10 @@ var CATEGORY_TYPE = {
   "tables-chairs": "Tables & Chairs",
   curtains: "Curtains"
 };
-function productTypeFor(category, isCustom) {
+function productTypeFor(category, isCustom, productId) {
+  if (productId === "custom-flag") return "Custom Flags";
+  if (productId === "custom-pillow-case") return "Custom Pillow Covers";
+  if (productId === "custom-bedsheet") return "Custom Bedsheets";
   if (isCustom) return "Custom Prints";
   const slug = String(category || "").toLowerCase().trim().replace(/[\s_]+/g, "-");
   if (CATEGORY_TYPE[slug]) return CATEGORY_TYPE[slug];
@@ -98788,7 +98830,7 @@ router13.get("/admin/reports/gst-tracker", requireAdminAuth, async (req, res) =>
           vendor,
           buyerState,
           product: `${i.title}${i.size && i.size !== "Standard" ? ` (${i.size})` : ""}`,
-          type: productTypeFor(i.productId ? categoryById.get(i.productId) : null, Boolean(i.customUpload)),
+          type: productTypeFor(i.productId ? categoryById.get(i.productId) : null, Boolean(i.customUpload), i.productId),
           qty: i.quantity,
           price: r2(Math.max(0, lineGross - share)),
           commissionRate: vendor === OWN ? 0 : typeof i.commissionRate === "number" ? i.commissionRate / 100 : null
@@ -99125,6 +99167,206 @@ async function buildWorkbook({ rows, vendors, q, storeState }) {
   });
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
+var SellerReportQuery = external_exports.object({
+  from: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  to: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  gstRate: external_exports.coerce.number().min(0).max(28).default(18)
+});
+var SELLER_RATES = { gstOnCommission: 0.18, tcs: 5e-3, tds: 1e-3, tdsNoPan: 0.05 };
+router13.get("/seller/reports/sales", requireSellerAuth, async (req, res) => {
+  const parsed = SellerReportQuery.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ success: false, error: "Choose a valid period." });
+  const q = parsed.data;
+  const start = istDayStart(q.from);
+  const end = new Date(istDayStart(q.to).getTime() + 24 * 60 * 60 * 1e3);
+  if (end <= start) return res.status(400).json({ success: false, error: "The end date must be on or after the start date." });
+  if (end.getTime() - start.getTime() > 400 * 24 * 60 * 60 * 1e3) return res.status(400).json({ success: false, error: "Please choose a period of up to 12 months." });
+  try {
+    const session = req.sellerSession;
+    const seller = await prisma.seller.findUnique({ where: { id: session.sellerId } });
+    if (!seller) return res.status(401).json({ success: false, error: "Please sign in again." });
+    const items = await prisma.orderItem.findMany({
+      where: { sellerId: seller.id, fulfillmentStatus: { not: "CANCELLED" }, order: { paymentStatus: "PAID", createdAt: { gte: start, lt: end } } },
+      orderBy: { createdAt: "asc" },
+      include: { order: { select: { orderNumber: true, createdAt: true, shippingAddress: true, discount: true, items: { select: { price: true, quantity: true } } } } }
+    });
+    const sellerState = stateFromGstin(seller.gstin) || normalizeState(seller.state);
+    const rate = q.gstRate / 100;
+    const tdsRate = seller.pan || seller.gstin ? SELLER_RATES.tds : SELLER_RATES.tdsNoPan;
+    const lines = items.map((i) => {
+      const gross = i.order.items.reduce((s, x) => s + x.price * x.quantity, 0);
+      const lineGross = i.price * i.quantity;
+      const discountShare = gross > 0 ? r2((i.order.discount || 0) * lineGross / gross) : 0;
+      const price = r2(Math.max(0, lineGross - discountShare));
+      const taxable = r2(price / (1 + rate));
+      const gst = r2(price - taxable);
+      const buyerState = normalizeState((i.order.shippingAddress || {}).state);
+      const supply = sellerState && buyerState ? sellerState === buyerState ? "Intra-State" : "Inter-State" : "";
+      const cgst = supply === "Intra-State" ? r2(gst / 2) : 0;
+      const sgst = supply === "Intra-State" ? r2(gst - cgst) : 0;
+      const igst = supply === "Intra-State" ? 0 : gst;
+      const commissionRate = (i.commissionRate ?? seller.commissionRate ?? 15) / 100;
+      const commission = r2(taxable * commissionRate);
+      const gstOnCommission = r2(commission * SELLER_RATES.gstOnCommission);
+      const tcs = r2(taxable * SELLER_RATES.tcs);
+      const tds = r2(price * tdsRate);
+      const net = r2(price - commission - gstOnCommission - tcs - tds);
+      const date = istDateCell(i.order.createdAt);
+      return {
+        orderNo: i.order.orderNumber,
+        date,
+        month: date.toISOString().slice(0, 7),
+        product: i.title,
+        size: i.size,
+        qty: i.quantity,
+        buyerState,
+        supply,
+        price,
+        taxable,
+        gst,
+        cgst,
+        sgst,
+        igst,
+        commissionRate,
+        commission,
+        gstOnCommission,
+        tcs,
+        tds,
+        net,
+        status: i.fulfillmentStatus,
+        tracking: i.trackingNumber || ""
+      };
+    });
+    const wb = new import_exceljs.default.Workbook();
+    wb.creator = "DUNGEONS Seller Hub";
+    wb.created = /* @__PURE__ */ new Date();
+    const sum = wb.addWorksheet("Summary");
+    const ord = wb.addWorksheet("Orders", { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
+    const prod = wb.addWorksheet("Products", { views: [{ state: "frozen", ySplit: 4 }] });
+    const total = (k) => r2(lines.reduce((s, l2) => s + (Number(l2[k]) || 0), 0));
+    const orderCount = new Set(lines.map((l2) => l2.orderNo)).size;
+    [36, 20, 16, 16, 16, 16, 16, 16, 18].forEach((w, i) => sum.getColumn(i + 1).width = w);
+    title(sum, "A1", `Sales & earnings report: ${seller.businessName}`);
+    note(sum, "A2", `Period ${q.from} to ${q.to} \xB7 paid orders only (cancelled items left out) \xB7 generated ${new Date(Date.now() + IST_MS).toISOString().slice(0, 16).replace("T", " ")} IST`);
+    header(sum.getCell("A4"), "Item");
+    header(sum.getCell("B4"), "Amount / count");
+    const figures = [
+      ["Orders", orderCount, false],
+      ["Units sold", total("qty"), false],
+      ["Gross sales (incl. GST)", total("price"), true],
+      ["Taxable value", total("taxable"), true],
+      ["GST collected on your sales", total("gst"), true],
+      ["Commission (DUNGEONS)", total("commission"), true],
+      ["GST on commission (18%)", total("gstOnCommission"), true],
+      ["TCS deducted (0.5%, GST Sec 52)", total("tcs"), true],
+      [`TDS deducted (${(tdsRate * 100).toFixed(1)}%, Income-tax)`, total("tds"), true],
+      ["Net earnings (payable to you)", total("net"), true]
+    ];
+    figures.forEach(([label, value, money], i) => {
+      const r = 5 + i;
+      sum.getCell(`A${r}`).value = label;
+      const c = sum.getCell(`B${r}`);
+      c.value = value;
+      if (money) c.numFmt = MONEY;
+      if (label.startsWith("Net earnings")) {
+        sum.getCell(`A${r}`).font = { bold: true };
+        c.font = { bold: true };
+        fill(sum.getCell(`A${r}`), TOTAL_FILL);
+        fill(c, TOTAL_FILL);
+      }
+    });
+    const statusRow = 5 + figures.length + 1;
+    const byStatus = (st) => lines.filter((l2) => l2.status === st).length;
+    sum.getCell(`A${statusRow}`).value = "Order lines by status";
+    sum.getCell(`A${statusRow}`).font = { bold: true };
+    [["To ship (pending / processing)", byStatus("PENDING") + byStatus("PROCESSING")], ["Shipped", byStatus("SHIPPED")], ["Delivered", byStatus("DELIVERED")]].forEach(([label, n], i) => {
+      sum.getCell(`A${statusRow + 1 + i}`).value = label;
+      sum.getCell(`B${statusRow + 1 + i}`).value = n;
+    });
+    const monthRow = statusRow + 5;
+    sum.getCell(`A${monthRow}`).value = "Month-wise";
+    sum.getCell(`A${monthRow}`).font = { bold: true };
+    ["Month", "Orders", "Units", "Gross sales", "Commission", "GST on commission", "TCS", "TDS", "Net earnings"].forEach((h, i) => header(sum.getCell(monthRow + 1, i + 1), h, GREY_HEAD));
+    const months = Array.from(new Set(lines.map((l2) => l2.month))).sort();
+    months.forEach((m, i) => {
+      const ml = lines.filter((l2) => l2.month === m);
+      const t = (k) => r2(ml.reduce((s, l2) => s + (Number(l2[k]) || 0), 0));
+      const r = monthRow + 2 + i;
+      const label = (/* @__PURE__ */ new Date(`${m}-01T00:00:00Z`)).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+      const values = [label, new Set(ml.map((l2) => l2.orderNo)).size, t("qty"), t("price"), t("commission"), t("gstOnCommission"), t("tcs"), t("tds"), t("net")];
+      values.forEach((v, k) => {
+        const c = sum.getCell(r, k + 1);
+        c.value = v;
+        if (k >= 3) c.numFmt = MONEY;
+      });
+    });
+    if (months.length === 0) note(sum, `A${monthRow + 2}`, "No paid orders in this period.");
+    note(sum, `A${monthRow + 3 + Math.max(months.length, 1)}`, `GST worked out at ${q.gstRate}% (prices include GST). Commission is on the taxable value at the rate saved on each order. Confirm figures with your CA before filing.`);
+    const heads = ["Order No.", "Order Date", "Product", "Size", "Qty", "Buyer State", "Supply Type", "Price incl. GST", "Taxable Value", "GST", "CGST", "SGST / UTGST", "IGST", "Commission %", "Commission", "GST on Commission", "TCS", "TDS", "Net Earnings", "Status", "Tracking No."];
+    [14, 13, 34, 9, 6, 18, 12, 14, 13, 11, 11, 12, 11, 12, 12, 14, 10, 10, 14, 12, 18].forEach((w, i) => ord.getColumn(i + 1).width = w);
+    title(ord, "A1", `Order lines: ${q.from} to ${q.to}`);
+    note(ord, "A2", "One row per item sold. Price is what the customer paid for the line (after their share of any coupon).");
+    heads.forEach((h, i) => header(ord.getCell(4, i + 1), h, i < 7 ? BLUE : GREY_HEAD));
+    ord.getRow(4).height = 30;
+    lines.forEach((l2, i) => {
+      const r = 5 + i;
+      const vals = [l2.orderNo, l2.date, l2.product, l2.size, l2.qty, l2.buyerState, l2.supply, l2.price, l2.taxable, l2.gst, l2.cgst, l2.sgst, l2.igst, l2.commissionRate, l2.commission, l2.gstOnCommission, l2.tcs, l2.tds, l2.net, l2.status, l2.tracking];
+      vals.forEach((v, k) => {
+        const c = ord.getCell(r, k + 1);
+        c.value = v;
+        if (k === 1) c.numFmt = DATE;
+        else if (k === 13) c.numFmt = "0.0%";
+        else if (k >= 7 && k <= 18) c.numFmt = MONEY;
+      });
+    });
+    if (lines.length) {
+      const tr = 5 + lines.length;
+      ord.getCell(`A${tr}`).value = "TOTAL";
+      const sumCols = [[5, "qty"], [8, "price"], [9, "taxable"], [10, "gst"], [11, "cgst"], [12, "sgst"], [13, "igst"], [15, "commission"], [16, "gstOnCommission"], [17, "tcs"], [18, "tds"], [19, "net"]];
+      for (let k = 1; k <= heads.length; k++) fill(ord.getCell(tr, k), TOTAL_FILL);
+      sumCols.forEach(([col, key]) => {
+        const c = ord.getCell(tr, col);
+        const L = ord.getColumn(col).letter;
+        c.value = { formula: `SUM(${L}5:${L}${tr - 1})`, result: total(key) };
+        if (col !== 5) c.numFmt = MONEY;
+      });
+      ord.getRow(tr).font = { bold: true };
+    } else {
+      note(ord, "A5", "No paid orders in this period.");
+    }
+    [40, 10, 16, 16, 16].forEach((w, i) => prod.getColumn(i + 1).width = w);
+    title(prod, "A1", "Sales by product");
+    ["Product", "Units", "Gross sales", "Commission", "Net earnings"].forEach((h, i) => header(prod.getCell(4, i + 1), h));
+    const byProduct = /* @__PURE__ */ new Map();
+    for (const l2 of lines) {
+      const p = byProduct.get(l2.product) || { units: 0, gross: 0, commission: 0, net: 0 };
+      p.units += l2.qty;
+      p.gross += l2.price;
+      p.commission += l2.commission + l2.gstOnCommission;
+      p.net += l2.net;
+      byProduct.set(l2.product, p);
+    }
+    Array.from(byProduct.entries()).sort((a, b) => b[1].gross - a[1].gross).forEach(([name, p], i) => {
+      const r = 5 + i;
+      prod.getCell(`A${r}`).value = name;
+      prod.getCell(`B${r}`).value = p.units;
+      [p.gross, p.commission, p.net].forEach((v, k) => {
+        const c = prod.getCell(r, 3 + k);
+        c.value = r2(v);
+        c.numFmt = MONEY;
+      });
+    });
+    note(prod, "A3", "Commission column includes 18% GST on commission.");
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="DUNGEONS_Seller_Report_${q.from}_to_${q.to}.xlsx"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.end(buffer);
+  } catch (error) {
+    logger.error({ err: error }, "seller report failed");
+    return res.status(500).json({ success: false, error: "Could not build your report. Please try again." });
+  }
+});
 var reports_default = router13;
 
 // src/routes/index.ts

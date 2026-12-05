@@ -4111,7 +4111,7 @@ export function AdminDashboardPage() {
                 value={productDetails}
                 onChange={setProductDetails}
                 loading={productDetailsLoading}
-                featuresLabel={productType === 'poster' ? 'Product Features' : 'Craftsmanship & Specifications'}
+                featuresLabel="Product Features"
                 onResetToStandard={() => setProductDetails(getDefaultProductDetails(productType === 'poster'))}
               />
 

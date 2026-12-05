@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { prisma } from '@workspace/db';
 import { z } from 'zod';
-import { requireAdminAuth } from '../middlewares/security';
+import { requireAdminAuth, requireSellerAuth, type SellerSessionPayload } from '../middlewares/security';
 import { logger } from '../lib/logger';
 
 // ==============================================================================
@@ -86,6 +86,46 @@ router.put('/admin/product-details/:productId', requireAdminAuth, async (req: Re
     if (isSchemaMissing(error)) return res.status(503).json({ success: false, error: SCHEMA_MISSING_ERROR });
     logger.error({ err: error }, 'save product details failed');
     return res.status(500).json({ success: false, error: 'Failed to save product details' });
+  }
+});
+
+// ------------------------------------------------------------------------------
+// SELLER: details for the seller's own listings only
+// ------------------------------------------------------------------------------
+
+async function ownedProductId(req: Request): Promise<string | null> {
+  const session = (req as any).sellerSession as SellerSessionPayload | undefined;
+  if (!session?.sellerId) return null;
+  const product = await prisma.product.findFirst({ where: { id: String(req.params.productId), sellerId: session.sellerId }, select: { id: true } });
+  return product?.id ?? null;
+}
+
+router.get('/seller/products/:productId/details', requireSellerAuth, async (req: Request, res: Response) => {
+  try {
+    const productId = await ownedProductId(req);
+    if (!productId) return res.status(404).json({ success: false, error: 'Listing not found.' });
+    const detail = await prisma.productDetail.findUnique({ where: { productId } });
+    return res.json({ success: true, details: detail ? serialize(detail) : null });
+  } catch (error: any) {
+    if (isSchemaMissing(error)) return res.json({ success: true, details: null, configured: false });
+    return res.status(500).json({ success: false, error: 'Could not load the listing details.' });
+  }
+});
+
+router.put('/seller/products/:productId/details', requireSellerAuth, async (req: Request, res: Response) => {
+  const parsed = DetailsSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.issues.map((i) => i.message).join(', ') });
+  try {
+    const productId = await ownedProductId(req);
+    if (!productId) return res.status(404).json({ success: false, error: 'Listing not found.' });
+    // Important Notes are the same for every product, so sellers only set features and shipping
+    const data = { features: parsed.data.features, shipping: parsed.data.shipping, notes: [] as Array<{ title: string; text: string }> };
+    const detail = await prisma.productDetail.upsert({ where: { productId }, create: { productId, ...data }, update: { features: data.features, shipping: data.shipping } });
+    return res.json({ success: true, details: serialize(detail) });
+  } catch (error: any) {
+    if (isSchemaMissing(error)) return res.status(503).json({ success: false, error: 'Product details are not available yet. Please try again later.' });
+    logger.error({ err: error }, 'seller save product details failed');
+    return res.status(500).json({ success: false, error: 'Could not save the listing details.' });
   }
 });
 

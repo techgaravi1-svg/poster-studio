@@ -202,7 +202,7 @@ export function MyntraItemCard({
         {/* Selectors Row: Size & Qty Pills + Stock alert */}
         <div className="myntra-selectors-row">
           {/* Size Pill with Myntra/Flipkart Modal Trigger (single-size items like decor or wall art can't switch to poster sizes) */}
-          {!isOrderMode && item.size !== 'Standard' && item.productId !== 'custom-wall-art' ? (
+          {!isOrderMode && item.size !== 'Standard' && !['custom-wall-art', 'custom-flag', 'custom-pillow-case', 'custom-bedsheet'].includes(item.productId) ? (
             <button
               type="button"
               onClick={() => {

@@ -17,7 +17,6 @@ const MAX_ITEMS = 15;
 export function AdminProductDetailsEditor({ value, onChange, onResetToStandard, loading, featuresLabel }: Props) {
   const sections: Array<{ key: DetailSectionKey; label: string; hint: string }> = [
     { key: 'features', label: featuresLabel, hint: 'Shown under the product description.' },
-    { key: 'notes', label: 'Important Notes', hint: 'Care, packaging or anything customers should know.' },
     { key: 'shipping', label: 'Shipping & Delivery', hint: 'Dispatch and delivery times for this product.' },
   ];
 
@@ -40,7 +39,7 @@ export function AdminProductDetailsEditor({ value, onChange, onResetToStandard, 
         </button>
       </div>
       <p style={{ fontSize: '11px', color: '#64748b', margin: '0 0 12px' }}>
-        {loading ? 'Loading saved information…' : 'Write what appears on this product’s page. Remove every point in a section to hide that section.'}
+        {loading ? 'Loading saved information…' : 'Write what appears on this product’s page. Remove every point in a section to hide that section. The product description is the Description field above; Important Notes show the same replacement policy on every product.'}
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', opacity: loading ? 0.5 : 1, pointerEvents: loading ? 'none' : 'auto' }}>

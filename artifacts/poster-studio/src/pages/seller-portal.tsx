@@ -4,6 +4,7 @@ import {
   BadgeIndianRupee,
   CheckCircle2,
   ClipboardList,
+  FileSpreadsheet,
   Clock,
   ImagePlus,
   LayoutDashboard,
@@ -24,6 +25,7 @@ import {
 import { CIRCLE_PRODUCT_CATEGORIES, posterCategories, transformDbProductToFrontend, type Product } from '@/lib/catalog';
 import { PARTNER_MAILTO_LINK, ProductCard } from '@/components/storefront';
 import { SELLER_CATEGORY_GROUPS, SELLER_CATEGORY_NAME } from '@/lib/seller-categories';
+import { getDefaultProductDetails, normalizeProductDetails, type DetailItem } from '@/lib/product-details';
 import './seller-portal.css';
 
 // ==============================================================================
@@ -517,7 +519,7 @@ function LoginForm({ onAuthenticated }: { onAuthenticated: (token: string, selle
 // Dashboard
 // ------------------------------------------------------------------------------
 
-type Tab = 'overview' | 'listings' | 'orders' | 'profile';
+type Tab = 'overview' | 'listings' | 'orders' | 'reports' | 'profile';
 
 function SellerDashboard({
   token,
@@ -541,6 +543,7 @@ function SellerDashboard({
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
     { id: 'listings', label: 'Listings', icon: <Package size={16} /> },
     { id: 'orders', label: 'Orders', icon: <ClipboardList size={16} /> },
+    { id: 'reports', label: 'Reports', icon: <FileSpreadsheet size={16} /> },
     { id: 'profile', label: 'Profile & payouts', icon: <UserRound size={16} /> },
   ];
 
@@ -594,6 +597,7 @@ function SellerDashboard({
         {tab === 'overview' && <OverviewTab stats={stats} seller={seller} goTo={setTab} />}
         {tab === 'listings' && <ListingsTab token={token} approved={approved} allowedCategories={seller.categories} onChanged={onRefresh} />}
         {tab === 'orders' && <OrdersTab token={token} onChanged={onRefresh} />}
+        {tab === 'reports' && <ReportsTab token={token} />}
         {tab === 'profile' && <ProfileTab token={token} seller={seller} onSellerUpdated={onSellerUpdated} />}
       </div>
     </main>
@@ -834,6 +838,25 @@ function ListingForm({
   const [tags, setTags] = useState((listing?.tags || []).filter((t) => !t.includes(':')).join(', '));
   const [images, setImages] = useState<string[]>(listing?.images || []);
   const [isActive, setIsActive] = useState(listing?.isActive ?? true);
+  // Product Features + Shipping & Delivery shown on the product page (Important Notes are the same for every product)
+  const [features, setFeatures] = useState<DetailItem[]>(() => (listing ? [] : getDefaultProductDetails(false).features));
+  const [shipping, setShipping] = useState<DetailItem[]>(() => (listing ? [] : getDefaultProductDetails(false).shipping));
+  const [detailsLoading, setDetailsLoading] = useState(Boolean(listing));
+  useEffect(() => {
+    if (!listing) return;
+    let alive = true;
+    sellerApi(`/api/seller/products/${listing.id}/details`, { token }).then((r) => {
+      if (!alive) return;
+      const saved = r.ok ? normalizeProductDetails(r.data?.details) : null;
+      const fallback = getDefaultProductDetails(POSTER_SLUGS.has(listing.category));
+      setFeatures(saved ? saved.features : fallback.features);
+      setShipping(saved ? saved.shipping : fallback.shipping);
+      setDetailsLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [listing, token]);
   const [uploading, setUploading] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -898,9 +921,19 @@ function ListingForm({
       token,
       body,
     });
+    if (!r.ok) {
+      setBusy(false);
+      setError(r.data?.error || 'Could not save the listing.');
+      return;
+    }
+    const productId = r.data?.product?.id || listing?.id;
+    let detailsNote = '';
+    if (productId) {
+      const d = await sellerApi(`/api/seller/products/${productId}/details`, { method: 'PUT', token, body: { features, shipping } });
+      if (!d.ok) detailsNote = ' (Features / shipping info could not be saved: ' + (d.data?.error || 'please try again') + ')';
+    }
     setBusy(false);
-    if (r.ok) onSaved(r.data.message || 'Saved.');
-    else setError(r.data?.error || 'Could not save the listing.');
+    onSaved((r.data.message || 'Saved.') + detailsNote);
   };
 
   return (
@@ -1006,7 +1039,7 @@ function ListingForm({
           <input className={inputCls} type="number" min={0} step="1" required value={stock} onChange={(e) => setStock(e.target.value)} />
         </Field>
         <div className="sm:col-span-2">
-          <Field label="Description" hint="Size, material, what's in the box, care instructions">
+          <Field label="Product description" hint="Shown first on the product page: size, material, what's in the box, care instructions">
             <textarea className={`${inputCls} h-32 py-2`} required minLength={10} maxLength={3000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
         </div>
@@ -1016,6 +1049,33 @@ function ListingForm({
           </Field>
         </div>
       </div>
+
+      <DetailListEditor
+        title="Product features"
+        hint="Key points shown under Product Features, e.g. material, finish, size details."
+        items={features}
+        onChange={setFeatures}
+        loading={detailsLoading}
+      />
+      <DetailListEditor
+        title="Shipping & delivery"
+        hint="Dispatch time, delivery time and packaging for this product."
+        items={shipping}
+        onChange={setShipping}
+        loading={detailsLoading}
+      />
+      <button
+        type="button"
+        className="-mt-2 w-fit text-xs font-semibold text-slate-500 underline"
+        onClick={() => {
+          const d = getDefaultProductDetails(isPoster);
+          setFeatures(d.features);
+          setShipping(d.shipping);
+        }}
+      >
+        Fill features &amp; shipping with standard text
+      </button>
+      <p className="-mt-2 text-xs text-slate-500">Important Notes (our replacement policy) are added to every product automatically.</p>
 
       <label className="flex items-center gap-3 text-sm text-slate-700">
         <input type="checkbox" className="h-4 w-4" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
@@ -1035,6 +1095,171 @@ function ListingForm({
         </button>
       </div>
     </form>
+  );
+}
+
+// ------------------------------------------------------------------------------
+// Reports (Excel download)
+// ------------------------------------------------------------------------------
+
+const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function ReportsTab({ token }: { token: string }) {
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [month, setMonth] = useState(thisMonth);
+  const [mode, setMode] = useState<'month' | 'custom'>('month');
+  const [from, setFrom] = useState(ymdLocal(new Date(now.getFullYear(), now.getMonth(), 1)));
+  const [to, setTo] = useState(ymdLocal(now));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const range = (): [string, string] => {
+    if (mode === 'custom') return [from, to];
+    const [y, m] = month.split('-').map(Number);
+    const last = new Date(y, m, 0);
+    const today = new Date();
+    return [`${month}-01`, ymdLocal(last > today ? today : last)];
+  };
+
+  const download = async (override?: [string, string]) => {
+    setError('');
+    const [f, t] = override || range();
+    if (!f || !t || t < f) return setError('Choose a valid period.');
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/seller/reports/sales?from=${f}&to=${t}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError((data as { error?: string }).error || `Could not build the report (Error ${res.status}).`);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DUNGEONS_Seller_Report_${f}_to_${t}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      setError('Could not download the report. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const fyStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+  const pill = (on: boolean) => `rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-700'}`;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-5 md:p-7">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <FileSpreadsheet size={20} />
+          </div>
+          <div>
+            <h2 className="text-lg font-black text-slate-900">Sales &amp; earnings report</h2>
+            <p className="text-sm text-slate-600">
+              Download an Excel report of your paid orders: sales, GST, commission, TCS, TDS and your net earnings, with month-wise and product-wise totals.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btnGhost} disabled={busy} onClick={() => download([ymdLocal(new Date(now.getFullYear(), now.getMonth(), 1)), ymdLocal(now)])}>
+            This month
+          </button>
+          <button type="button" className={btnGhost} disabled={busy} onClick={() => download([ymdLocal(lastMonthStart), ymdLocal(lastMonthEnd)])}>
+            Last month
+          </button>
+          <button type="button" className={btnGhost} disabled={busy} onClick={() => download([`${fyStart}-04-01`, ymdLocal(now)])}>
+            This financial year
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-sm">
+          <button type="button" className={pill(mode === 'month')} onClick={() => setMode('month')}>Pick a month</button>
+          <button type="button" className={pill(mode === 'custom')} onClick={() => setMode('custom')}>Custom dates</button>
+        </div>
+        {mode === 'month' ? (
+          <Field label="Month">
+            <input type="month" className={`${inputCls} max-w-xs`} value={month} max={thisMonth} onChange={(e) => setMonth(e.target.value)} />
+          </Field>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="From">
+              <input type="date" className={inputCls} value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            </Field>
+            <Field label="To">
+              <input type="date" className={inputCls} value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            </Field>
+          </div>
+        )}
+        <ErrorBox message={error} />
+        <button type="button" className={`${btnPrimary} w-full sm:w-fit`} disabled={busy} onClick={() => download()}>
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />} {busy ? 'Building report…' : 'Download Excel report'}
+        </button>
+      </div>
+      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+        <div className="text-sm font-black text-slate-900">What is inside</div>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><b>Summary:</b> orders, units, gross sales, GST, commission, TCS, TDS and net earnings, plus month-wise totals.</li>
+          <li><b>Orders:</b> every item you sold with its tax split and status.</li>
+          <li><b>Products:</b> sales and earnings per product.</li>
+        </ul>
+        <p className="text-xs text-slate-500">Only paid orders are included. Figures use 18% GST and the commission saved on each order; confirm with your CA before filing.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Heading + text points for Product Features / Shipping & Delivery. Empty list hides that section. */
+function DetailListEditor({
+  title,
+  hint,
+  items,
+  onChange,
+  loading,
+}: {
+  title: string;
+  hint: string;
+  items: DetailItem[];
+  onChange: (next: DetailItem[]) => void;
+  loading?: boolean;
+}) {
+  const update = (idx: number, patch: Partial<DetailItem>) => onChange(items.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="text-sm font-black text-slate-900">{title}</div>
+        <div className="text-[11px] text-slate-500">{items.length === 0 ? 'Hidden on the product page' : hint}</div>
+      </div>
+      {loading ? (
+        <div className="flex justify-center py-4"><Loader2 size={16} className="animate-spin text-slate-400" /></div>
+      ) : (
+        <div className="mt-3 flex flex-col gap-3">
+          {items.map((item, idx) => (
+            <div key={idx} className="flex gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <input className={inputCls} maxLength={120} placeholder="Heading, e.g. Premium Matte Finish" value={item.title} onChange={(e) => update(idx, { title: e.target.value })} />
+                <textarea className={`${inputCls} h-20 py-2`} maxLength={1500} placeholder="Details shown under the heading" value={item.text} onChange={(e) => update(idx, { text: e.target.value })} />
+              </div>
+              <button type="button" aria-label="Remove point" className="h-10 shrink-0 rounded-xl border border-red-200 bg-white px-3 text-red-600 hover:bg-red-50" onClick={() => onChange(items.filter((_, i) => i !== idx))}>
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+          <button type="button" className={`${btnGhost} w-fit`} disabled={items.length >= 15} onClick={() => onChange([...items, { title: '', text: '' }])}>
+            <Plus size={14} /> Add point
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -71,6 +71,10 @@ const CUSTOM_PRODUCT_PRICES: Record<string, Record<string, number>> = {
   // Keep in sync with WALL_ART_SIZES in poster-studio/src/pages/store-pages.tsx
   // A4 is on sale now; small/medium/large stay so carts from before the switch still check out
   'custom-wall-art': { A4: 699, small: 699, medium: 999, large: 1599 },
+  // Custom printed textiles (keep in sync with CUSTOM_TEXTILES in poster-studio/src/pages/store-pages.tsx)
+  'custom-flag': { '3x2ft': 499 },
+  'custom-pillow-case': { '12x18in': 399 },
+  'custom-bedsheet': { double: 1499 },
 };
 
 export function isCustomProductId(productId: string): boolean {
