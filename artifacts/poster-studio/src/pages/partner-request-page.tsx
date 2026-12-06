@@ -8,6 +8,7 @@ import {
   formatBytes,
   readDocumentFile,
 } from '@/lib/seller-categories';
+import { PartnerLanding } from '@/pages/partner-landing';
 import './seller-portal.css';
 
 // ==============================================================================
@@ -72,11 +73,36 @@ export function PartnerRequestPage() {
   const [progress, setProgress] = useState('');
   const [done, setDone] = useState<{ uploaded: number; failed: string[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // /partner shows the "Why sell on Dungeons" landing page; /partner?apply=1 shows the request form
+  const readApply = () => {
+    try {
+      return new URLSearchParams(window.location.search).get('apply') === '1';
+    } catch {
+      return false;
+    }
+  };
+  const [showForm, setShowForm] = useState(readApply);
 
   useEffect(() => {
     document.title = 'Partner With Us | Sell on DUNGEONS';
     window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    const onPop = () => setShowForm(readApply());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const startSelling = () => {
+    try {
+      window.history.pushState(null, '', `${window.location.pathname}?apply=1`);
+    } catch {
+      /* ignore */
+    }
+    setShowForm(true);
+    window.scrollTo(0, 0);
+  };
 
   const set = (k: keyof typeof f) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -140,6 +166,8 @@ export function PartnerRequestPage() {
       setProgress('');
     }
   };
+
+  if (!showForm && !done) return <PartnerLanding onStart={startSelling} />;
 
   if (done) {
     return (

@@ -1051,13 +1051,6 @@ function ListingForm({
       </div>
 
       <DetailListEditor
-        title="Product features"
-        hint="Key points shown under Product Features, e.g. material, finish, size details."
-        items={features}
-        onChange={setFeatures}
-        loading={detailsLoading}
-      />
-      <DetailListEditor
         title="Shipping & delivery"
         hint="Dispatch time, delivery time and packaging for this product."
         items={shipping}
@@ -1069,11 +1062,10 @@ function ListingForm({
         className="-mt-2 w-fit text-xs font-semibold text-slate-500 underline"
         onClick={() => {
           const d = getDefaultProductDetails(isPoster);
-          setFeatures(d.features);
           setShipping(d.shipping);
         }}
       >
-        Fill features &amp; shipping with standard text
+        Fill shipping with standard text
       </button>
       <p className="-mt-2 text-xs text-slate-500">Important Notes (our replacement policy) are added to every product automatically.</p>
 

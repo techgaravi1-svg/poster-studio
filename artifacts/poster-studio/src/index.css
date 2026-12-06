@@ -12488,3 +12488,17 @@ button.desktop-nav-item:hover {
   padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.85); color: #ffffff;
   font-size: 12px; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap;
 }
+
+/* Homepage category strip: rounded squares instead of circles (same ring colours, sizes and labels) */
+.cat-img-wrap,
+.cat-img-wrap.insta-story-ring,
+.cat-img-wrap.available-ring,
+.cat-img-wrap.insta-story-ring.available-ring {
+  border-radius: 18px !important;
+}
+.cat-img-inner {
+  border-radius: 16px !important;
+}
+.cat-img {
+  border-radius: 13px !important;
+}

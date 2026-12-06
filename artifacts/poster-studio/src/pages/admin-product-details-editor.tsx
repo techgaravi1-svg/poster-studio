@@ -16,7 +16,6 @@ const MAX_ITEMS = 15;
 
 export function AdminProductDetailsEditor({ value, onChange, onResetToStandard, loading, featuresLabel }: Props) {
   const sections: Array<{ key: DetailSectionKey; label: string; hint: string }> = [
-    { key: 'features', label: featuresLabel, hint: 'Shown under the product description.' },
     { key: 'shipping', label: 'Shipping & Delivery', hint: 'Dispatch and delivery times for this product.' },
   ];
 

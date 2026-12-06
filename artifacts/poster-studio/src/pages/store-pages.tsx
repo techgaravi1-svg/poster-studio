@@ -240,6 +240,15 @@ export function HomePage() {
     return flagged.slice(0, 10).map((p) => ({ ...p, bestseller: false, newArrival: false, trending: true }));
   }, [wallArtPool, bestSellingWallArt]);
 
+  // Other products (mirrors, bean bags, flags, wall mounts...): not posters, not wall art
+  const decorPicks = useMemo(() => {
+    const pool = (liveProducts || []).filter((p) => !isPosterCategory(p.category) && !isWallArtCategory(p.category));
+    return [...pool]
+      .sort((a, b) => Number(Boolean(b.bestseller)) - Number(Boolean(a.bestseller)))
+      .slice(0, 10)
+      .map((p) => ({ ...p, newArrival: false }));
+  }, [liveProducts]);
+
   const customCategories = [
     {
       id: 'custom-posters',
@@ -273,6 +282,11 @@ export function HomePage() {
       link: '#',
       available: false,
     },
+    { id: 'custom-flag', title: 'Custom Printed Flags', subtitle: 'Your design on a soft wall flag', image: '/assets/custom-printed-flag.webp', link: '#', available: false },
+    { id: 'custom-pillow-case', title: 'Custom Printed Pillow Case', subtitle: 'Your photo on a cushion cover', image: '/assets/custom-printed-pillow-case.webp', link: '#', available: false },
+    { id: 'custom-bedsheet', title: 'Custom Printed Bedsheet', subtitle: 'Your design on a double bedsheet', image: '/assets/custom-printed-bedsheet.webp', link: '#', available: false },
+    { id: 'custom-curtains', title: 'Custom Printed Curtains', subtitle: 'Your photo on eyelet curtains', image: '/assets/custom-printed-curtains.webp', link: '#', available: false },
+    { id: 'custom-rugs', title: 'Custom Printed Rugs & Carpets', subtitle: 'Your artwork as a printed rug', image: '/assets/custom-printed-rugs.webp', link: '#', available: false },
   ];
   const [customSlideIndex, setCustomSlideIndex] = useState(0);
   const customTrackRef = useRef<HTMLDivElement>(null);
@@ -689,6 +703,40 @@ export function HomePage() {
 
           <div className="explore-more-wrap">
             <Link href="/collections/wall-art" className="btn-explore-more">
+              EXPLORE MORE
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* 5c. HOME DECOR & MORE: every other product type (posters and wall art have their own sections) */}
+      {(isLoading || decorPicks.length > 0) && (
+        <section className="home-poster-section">
+          <div className="poster-section-header">
+            <h2 className="stencil-heading">HOME DECOR &amp; MORE</h2>
+            <span className="stencil-subheading">MIRRORS, BEAN BAGS, FLAGS &amp; MORE</span>
+          </div>
+
+          <div className="poster-single-line-carousel-wrap">
+            <div className="poster-single-line-track">
+              {(isLoading && decorPicks.length === 0) ? (
+                [1, 2, 3, 4, 5].map((n) => (
+                  <div key={n} className="single-line-poster-item">
+                    <ProductCardSkeleton />
+                  </div>
+                ))
+              ) : (
+                decorPicks.map((product) => (
+                  <div key={product.id} className="single-line-poster-item">
+                    <ProductCard product={product} onAdded={notify} />
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="explore-more-wrap">
+            <Link href={`/search?q=${encodeURIComponent('Home Decor')}`} className="btn-explore-more">
               EXPLORE MORE
             </Link>
           </div>
@@ -1494,7 +1542,7 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   const [selectedSize, setSelectedSize] = useState<PosterSize>(() => getDefaultSize(product));
   const [frameColor, setFrameColor] = useState<WallArtFrameColor>(() => ((frameOptions[0] as WallArtFrameColor) || 'Black'));
   const [quantity, setQuantity] = useState(1);
-  const [openAccordion, setOpenAccordion] = useState<string | null>(() => (product.description && product.description.trim() ? 'description' : 'features'));
+  const [openAccordion, setOpenAccordion] = useState<string | null>(() => (product.description && product.description.trim() ? 'description' : 'notes'));
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [offerModalOpen, setOfferModalOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -1870,30 +1918,6 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
             {openAccordion === 'description' && (
               <div className="accordion-inner-content">
                 <p className="product-description-text" style={{ whiteSpace: 'pre-line', margin: 0 }}>{product.description}</p>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* ACCORDION 2: PRODUCT FEATURES */}
-          {pageDetails.features.length > 0 && (
-          <div className="accordion-block">
-            <button
-              type="button"
-              className="accordion-toggle-btn"
-              onClick={() => toggleAccordion('features')}
-            >
-              <span>PRODUCT FEATURES</span>
-              <span className="accordion-indicator">{openAccordion === 'features' ? '−' : '+'}</span>
-            </button>
-            {openAccordion === 'features' && (
-              <div className="accordion-inner-content">
-                {pageDetails.features.map((item, idx) => (
-                  <div className="feature-item" key={`f-${idx}`}>
-                    {item.title && <strong>{item.title}</strong>}
-                    {item.text && <p>{item.text}</p>}
-                  </div>
-                ))}
               </div>
             )}
           </div>
