@@ -1545,10 +1545,10 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   const [frameColor, setFrameColor] = useState<WallArtFrameColor>(() => ((frameOptions[0] as WallArtFrameColor) || 'Black'));
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState<string | null>(() =>
-    product.description && product.description.trim()
-      ? 'description'
-      : isPosterCategory(product.category) || isWallArtCategory(product.category)
-        ? 'features'
+    isPosterCategory(product.category) || isWallArtCategory(product.category)
+      ? 'features'
+      : product.description && product.description.trim()
+        ? 'description'
         : 'notes',
   );
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
@@ -1917,8 +1917,8 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
 
         {/* 7. ACCORDIONS: description, features and shipping are written by the admin / seller; Important Notes are the same for every product */}
         <div className="product-accordions-wrap">
-          {/* ACCORDION 1: PRODUCT DESCRIPTION */}
-          {product.description && product.description.trim().length > 0 && (
+          {/* ACCORDION 1: PRODUCT DESCRIPTION (other products; posters and wall art use accordion 2) */}
+          {!usesStandardInfo && product.description && product.description.trim().length > 0 && (
           <div className="accordion-block">
             <button
               type="button"
@@ -1944,11 +1944,14 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
               className="accordion-toggle-btn"
               onClick={() => toggleAccordion('features')}
             >
-              <span>PRODUCT FEATURES</span>
+              <span>PRODUCT DESCRIPTION</span>
               <span className="accordion-indicator">{openAccordion === 'features' ? '−' : '+'}</span>
             </button>
             {openAccordion === 'features' && (
               <div className="accordion-inner-content">
+                {product.description && product.description.trim().length > 0 && (
+                  <p className="product-description-text" style={{ whiteSpace: 'pre-line', margin: '0 0 12px' }}>{product.description}</p>
+                )}
                 {pageDetails.features.map((item, idx) => (
                   <div className="feature-item" key={`f-${idx}`}>
                     {item.title && <strong>{item.title}</strong>}

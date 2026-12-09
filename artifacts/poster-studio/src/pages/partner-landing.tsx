@@ -62,7 +62,7 @@ export function PartnerLanding({ onStart }: { onStart: () => void }) {
   }, []);
 
   return (
-    <main className="seller-scope bg-[#f8f9fa] pb-16">
+    <main className="seller-scope bg-[#f8f9fa] pb-16" style={{ paddingBottom: '56px' }}>
       {/* Pinned "Sell on DUNGEONS" bar */}
       {/* fixed (not sticky): the page wrapper hides overflow, which disables sticky positioning */}
       <div className="h-[64px] md:h-[72px]" aria-hidden="true" />
