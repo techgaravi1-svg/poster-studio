@@ -248,7 +248,7 @@ export function PartnerRequestPage() {
           <h2 className="text-base font-black text-slate-900">What do you want to sell? <span className="text-red-600">*</span></h2>
           <p className="mb-4 mt-1 text-xs text-slate-500">Choose every category that fits. The DUNGEONS team confirms which ones you can sell in.</p>
           <div className="flex flex-col gap-4">
-            {SELLER_CATEGORY_GROUPS.map((group) => (
+            {SELLER_CATEGORY_GROUPS.filter((group) => group.label !== 'Posters').map((group) => (
               <div key={group.label}>
                 <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">{group.label}</div>
                 <div className="flex flex-wrap gap-2">

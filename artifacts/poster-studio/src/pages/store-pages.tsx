@@ -545,7 +545,6 @@ export function HomePage() {
                       </div>
                     </div>
                     <span className="cat-name">{cat.name}</span>
-                    <span className="cat-status-chip active-chip">Available</span>
                   </Link>
                 );
               }
@@ -1545,7 +1544,13 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   const [selectedSize, setSelectedSize] = useState<PosterSize>(() => getDefaultSize(product));
   const [frameColor, setFrameColor] = useState<WallArtFrameColor>(() => ((frameOptions[0] as WallArtFrameColor) || 'Black'));
   const [quantity, setQuantity] = useState(1);
-  const [openAccordion, setOpenAccordion] = useState<string | null>(() => (product.description && product.description.trim() ? 'description' : 'notes'));
+  const [openAccordion, setOpenAccordion] = useState<string | null>(() =>
+    product.description && product.description.trim()
+      ? 'description'
+      : isPosterCategory(product.category) || isWallArtCategory(product.category)
+        ? 'features'
+        : 'notes',
+  );
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [offerModalOpen, setOfferModalOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -1572,11 +1577,14 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
 
   const isPoster = isPosterCategory(product.category);
 
-  // Features / Important Notes / Shipping written by the admin for this product.
-  // Until the admin saves some, the standard text for posters or other products is shown.
+  // Features / Important Notes / Shipping.
+  // Posters and wall art always show the standard text; other products show what the admin wrote
+  // (or the standard text until the admin saves some).
+  const usesStandardInfo = isPoster || isWallArtCategory(product.category);
   const [savedDetails, setSavedDetails] = useState<ProductDetails | null>(null);
   const [detailsReady, setDetailsReady] = useState(false);
   useEffect(() => {
+    if (usesStandardInfo) return;
     let cancelled = false;
     fetchProductDetails(product.id).then((d) => {
       if (cancelled) return;
@@ -1584,8 +1592,10 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
       setDetailsReady(true);
     });
     return () => { cancelled = true; };
-  }, [product.id]);
-  const pageDetails: ProductDetails = savedDetails || (detailsReady ? getDefaultProductDetails(isPoster) : { features: [], notes: [], shipping: [] });
+  }, [product.id, usesStandardInfo]);
+  const pageDetails: ProductDetails = usesStandardInfo
+    ? getDefaultProductDetails(isPoster)
+    : savedDetails || (detailsReady ? getDefaultProductDetails(isPoster) : { features: [], notes: [], shipping: [] });
 
   const availableStock = typeof product.stock === 'number' && !isNaN(product.stock)
     ? Math.max(0, product.stock)
@@ -1921,6 +1931,30 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
             {openAccordion === 'description' && (
               <div className="accordion-inner-content">
                 <p className="product-description-text" style={{ whiteSpace: 'pre-line', margin: 0 }}>{product.description}</p>
+              </div>
+            )}
+          </div>
+          )}
+
+          {/* ACCORDION 2: PRODUCT FEATURES (posters and wall art only: the standard features) */}
+          {usesStandardInfo && pageDetails.features.length > 0 && (
+          <div className="accordion-block">
+            <button
+              type="button"
+              className="accordion-toggle-btn"
+              onClick={() => toggleAccordion('features')}
+            >
+              <span>PRODUCT FEATURES</span>
+              <span className="accordion-indicator">{openAccordion === 'features' ? '−' : '+'}</span>
+            </button>
+            {openAccordion === 'features' && (
+              <div className="accordion-inner-content">
+                {pageDetails.features.map((item, idx) => (
+                  <div className="feature-item" key={`f-${idx}`}>
+                    {item.title && <strong>{item.title}</strong>}
+                    {item.text && <p>{item.text}</p>}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -2748,7 +2782,6 @@ export function CustomPage() {
             <div className={`custom-selection-box-card ${card.soon ? 'custom-card-soon' : ''}`} key={card.key}>
               <div className="box-media-wrap">
                 <img src={card.image} alt={card.name} className="box-thumb-img" loading="lazy" width="1000" height="1000" />
-                {card.soon && <span className="custom-soon-badge">COMING SOON</span>}
               </div>
               <div className="box-body-wrap">
                 <h2 className="box-title">{card.name}</h2>

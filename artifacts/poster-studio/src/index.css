@@ -12503,24 +12503,64 @@ button.desktop-nav-item:hover {
   border-radius: 13px !important;
 }
 
-/* Homepage category squares: one simple thin black border for every tile (no green / Instagram gradient rings) */
+/* Homepage category strip: large rounded rectangles with the name underneath (no rings, no borders).
+   Available tiles show just the name; upcoming ones keep their "Coming Soon" chip. */
+.cat-icon-card {
+  width: 104px !important;
+  min-width: 104px !important;
+}
+@media (min-width: 768px) {
+  .cat-icon-card {
+    width: 124px !important;
+    min-width: 124px !important;
+  }
+}
 .cat-img-wrap,
 .cat-img-wrap.insta-story-ring,
 .cat-img-wrap.available-ring,
 .cat-img-wrap.insta-story-ring.available-ring,
 .cat-img-wrap.disabled-ring {
-  background: #ffffff !important;
-  border: 1px solid #111111 !important;
-  padding: 2px !important;
-  box-shadow: none !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 8 / 7;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 14px !important;
+  background: #f1f5f9 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10) !important;
+  overflow: hidden;
+}
+.cat-img-inner {
+  padding: 0 !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+}
+.cat-img {
+  border-radius: 14px !important;
+  object-fit: cover;
 }
 .cat-clickable:hover .cat-img-wrap,
 .cat-clickable:hover .cat-img-wrap.available-ring,
 .cat-clickable:hover .cat-img-wrap.insta-story-ring.available-ring,
 .cat-clickable:hover .cat-img-wrap.insta-story-ring,
 .cat-soon-card:hover .cat-img-wrap.insta-story-ring {
-  box-shadow: none !important;
+  transform: none !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
 }
-.cat-img-inner {
-  padding: 0 !important;
+.cat-name {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+@media (min-width: 768px) {
+  .cat-name {
+    font-size: 14px;
+  }
+}
+/* Wider tiles: centre the row when it fits, otherwise scroll (never clip the first tile) */
+@media (min-width: 1024px) {
+  .categories-scroll-track {
+    justify-content: safe center !important;
+    overflow-x: auto !important;
+  }
 }

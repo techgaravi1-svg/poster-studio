@@ -135,6 +135,7 @@ export function PartnerLanding({ onStart }: { onStart: () => void }) {
             href="/downloads/Dungeons-Seller-Launch-Kit.pdf"
             download="Dungeons-Seller-Launch-Kit.pdf"
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-base font-bold text-white transition hover:bg-slate-800"
+            style={{ color: '#ffffff', textDecoration: 'none' }}
           >
             Download Brochure <Download size={16} />
           </a>

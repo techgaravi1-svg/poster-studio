@@ -1377,9 +1377,10 @@ export function AdminDashboardPage() {
         trending: Boolean(savedProduct.isTrending || payload.isTrending),
       });
 
-      // Save the product page info (features / notes / shipping) for this product
+      // Save the product page info (features / notes / shipping). Only for products from the
+      // Product Catalog: posters and wall art always show the standard text.
       let detailsWarning = '';
-      try {
+      if (productType === 'product') try {
         const detailsRes = await authFetch(`/api/admin/product-details/${encodeURIComponent(savedProduct.id)}`, {
           method: 'PUT',
           body: JSON.stringify(productDetails),
@@ -4106,14 +4107,16 @@ export function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Product page information written by the admin */}
-              <AdminProductDetailsEditor
-                value={productDetails}
-                onChange={setProductDetails}
-                loading={productDetailsLoading}
-                featuresLabel="Product Features"
-                onResetToStandard={() => setProductDetails(getDefaultProductDetails(productType === 'poster'))}
-              />
+              {/* Product page information written by the admin (products only; posters and wall art use the standard text) */}
+              {productType === 'product' && (
+                <AdminProductDetailsEditor
+                  value={productDetails}
+                  onChange={setProductDetails}
+                  loading={productDetailsLoading}
+                  featuresLabel="Product Features"
+                  onResetToStandard={() => setProductDetails(getDefaultProductDetails(false))}
+                />
+              )}
 
               {/* Product Review Rating & Stars Option from Admin */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', background: '#0e1628', border: '1px solid #1e2638', borderRadius: '12px', padding: '12px 14px', marginTop: '10px' }}>
