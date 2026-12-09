@@ -241,12 +241,23 @@ export function HomePage() {
   }, [wallArtPool, bestSellingWallArt]);
 
   // Other products (mirrors, bean bags, flags, wall mounts...): not posters, not wall art
-  const decorPicks = useMemo(() => {
+  // One homepage section per product type that has products (Bean Bags, Flags, Wall Mounts, ...).
+  // Posters and wall art keep their own sections above.
+  const decorSections = useMemo(() => {
+    const norm = (v?: string) => (v || '').toLowerCase().trim().replace(/&/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-');
     const pool = (liveProducts || []).filter((p) => !isPosterCategory(p.category) && !isWallArtCategory(p.category));
-    return [...pool]
-      .sort((a, b) => Number(Boolean(b.bestseller)) - Number(Boolean(a.bestseller)))
-      .slice(0, 10)
-      .map((p) => ({ ...p, newArrival: false }));
+    return storeCategories
+      .filter((cat) => cat.slug !== 'posters' && cat.slug !== 'wall-art')
+      .map((cat) => {
+        const slug = norm(cat.slug);
+        const items = pool
+          .filter((p) => norm(p.category) === slug || norm(p.collection) === slug)
+          .sort((a, b) => Number(Boolean(b.bestseller)) - Number(Boolean(a.bestseller)))
+          .slice(0, 10)
+          .map((p) => ({ ...p, newArrival: false }));
+        return { slug: cat.slug, name: cat.name, items };
+      })
+      .filter((sec) => sec.items.length > 0);
   }, [liveProducts]);
 
   const customCategories = [
@@ -709,39 +720,31 @@ export function HomePage() {
         </section>
       )}
 
-      {/* 5c. HOME DECOR & MORE: every other product type (posters and wall art have their own sections) */}
-      {(isLoading || decorPicks.length > 0) && (
-        <section className="home-poster-section">
+      {/* 5c. ONE SECTION PER AVAILABLE PRODUCT TYPE (Bean Bags, Flags, Wall Mounts, ...) */}
+      {decorSections.map((sec) => (
+        <section key={sec.slug} className="home-poster-section">
           <div className="poster-section-header">
-            <h2 className="stencil-heading">HOME DECOR &amp; MORE</h2>
-            <span className="stencil-subheading">MIRRORS, BEAN BAGS, FLAGS &amp; MORE</span>
+            <h2 className="stencil-heading">{sec.name.toUpperCase()}</h2>
+            <span className="stencil-subheading">SHOP {sec.name.toUpperCase()}</span>
           </div>
 
           <div className="poster-single-line-carousel-wrap">
             <div className="poster-single-line-track">
-              {(isLoading && decorPicks.length === 0) ? (
-                [1, 2, 3, 4, 5].map((n) => (
-                  <div key={n} className="single-line-poster-item">
-                    <ProductCardSkeleton />
-                  </div>
-                ))
-              ) : (
-                decorPicks.map((product) => (
-                  <div key={product.id} className="single-line-poster-item">
-                    <ProductCard product={product} onAdded={notify} />
-                  </div>
-                ))
-              )}
+              {sec.items.map((product) => (
+                <div key={product.id} className="single-line-poster-item">
+                  <ProductCard product={product} onAdded={notify} />
+                </div>
+              ))}
             </div>
           </div>
 
           <div className="explore-more-wrap">
-            <Link href={`/search?q=${encodeURIComponent('Home Decor')}`} className="btn-explore-more">
+            <Link href={`/collections/${sec.slug}`} className="btn-explore-more">
               EXPLORE MORE
             </Link>
           </div>
         </section>
-      )}
+      ))}
 
       {/* 6. SECTION 4: DESIGN YOUR OWN (CUSTOM CATEGORIES - PAGE 4) */}
       <section className="home-custom-print-section">

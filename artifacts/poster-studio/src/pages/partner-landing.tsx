@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
 
 // ==============================================================================
 // "PARTNER WITH US" LANDING (/partner): why sell on DUNGEONS, the seller journey
@@ -131,7 +131,13 @@ export function PartnerLanding({ onStart }: { onStart: () => void }) {
               </li>
             ))}
           </ol>
-          <StartButton onStart={onStart} className="h-12 w-full text-base" />
+          <a
+            href="/downloads/Dungeons-Seller-Launch-Kit.pdf"
+            download="Dungeons-Seller-Launch-Kit.pdf"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-base font-bold text-white transition hover:bg-slate-800"
+          >
+            Download Brochure <Download size={16} />
+          </a>
         </section>
 
         {/* Tools */}

@@ -12502,3 +12502,25 @@ button.desktop-nav-item:hover {
 .cat-img {
   border-radius: 13px !important;
 }
+
+/* Homepage category squares: one simple thin black border for every tile (no green / Instagram gradient rings) */
+.cat-img-wrap,
+.cat-img-wrap.insta-story-ring,
+.cat-img-wrap.available-ring,
+.cat-img-wrap.insta-story-ring.available-ring,
+.cat-img-wrap.disabled-ring {
+  background: #ffffff !important;
+  border: 1px solid #111111 !important;
+  padding: 2px !important;
+  box-shadow: none !important;
+}
+.cat-clickable:hover .cat-img-wrap,
+.cat-clickable:hover .cat-img-wrap.available-ring,
+.cat-clickable:hover .cat-img-wrap.insta-story-ring.available-ring,
+.cat-clickable:hover .cat-img-wrap.insta-story-ring,
+.cat-soon-card:hover .cat-img-wrap.insta-story-ring {
+  box-shadow: none !important;
+}
+.cat-img-inner {
+  padding: 0 !important;
+}

@@ -61,3 +61,6 @@ changes/
 # Vercel Build Output API (generated during build, do not commit)
 .vercel/output/
 .claude/
+
+# Public downloads served by the website (e.g. seller brochure)
+!artifacts/poster-studio/public/downloads/*.pdf
