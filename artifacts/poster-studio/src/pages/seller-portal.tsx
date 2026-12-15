@@ -27,6 +27,7 @@ import { PARTNER_MAILTO_LINK, ProductCard } from '@/components/storefront';
 import { SELLER_CATEGORY_GROUPS, SELLER_CATEGORY_NAME } from '@/lib/seller-categories';
 import { getDefaultProductDetails, normalizeProductDetails, type DetailItem } from '@/lib/product-details';
 import './seller-portal.css';
+import { setPageMeta } from '@/lib/seo';
 
 // ==============================================================================
 // MARKETPLACE SELLER PORTAL (/seller) and public seller store page (/store/:slug)
@@ -1578,8 +1579,15 @@ export function SellerStorePage() {
       if (!alive) return;
       if (r.ok) {
         setState({ loading: false, error: '', store: r.data.store, products: (r.data.products || []).map(transformDbProductToFrontend) });
-        document.title = `${r.data.store.businessName} | DUNGEONS`;
+        const where = [r.data.store.city, r.data.store.state].filter(Boolean).join(', ');
+        setPageMeta({
+          title: `${r.data.store.businessName}${where ? ` – ${where}` : ''} | Shop on DUNGEONS`,
+          description: r.data.store.description || `Shop products from ${r.data.store.businessName}${where ? ` in ${where}` : ''} on DUNGEONS. Delivered across India.`,
+          path: `/store/${params.slug}`,
+          image: r.data.store.logoUrl || undefined,
+        });
       } else {
+        if (r.status === 404) setPageMeta({ title: 'Store not found | DUNGEONS', path: `/store/${params.slug}`, noindex: true });
         setState({ loading: false, error: r.status === 404 ? 'This store does not exist or is not open right now.' : r.data?.error || 'Could not load this store.', store: null, products: [] });
       }
     })();

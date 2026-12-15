@@ -1,2 +1,15 @@
+# DUNGEONS (https://dungeons.in)
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /seller
+Disallow: /checkout
+Disallow: /bag
+Disallow: /cart
+Disallow: /account
+Disallow: /addresses
+Disallow: /wishlist
+Disallow: /*?*sort=
+Disallow: /search?
+
+Sitemap: https://dungeons.in/sitemap.xml

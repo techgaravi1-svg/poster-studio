@@ -50,6 +50,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { fetchProductDetails, getDefaultProductDetails, type ProductDetails } from '@/lib/product-details';
+import { productKindLabel, productPageMeta } from '@/lib/seo';
 import { KIND_LABEL, POPULAR_SEARCHES, addRecentSearch, didYouMean, smartSearch, type ProductKind } from '@/lib/smart-search';
 import { useRecentSearches } from '@/components/search-panel';
 import { collections, formatPrice, getProduct, transformDbProductToFrontend, getWallArtSizes, isWallArtCategory, WALL_ART_DISPLAY_SIZES, WALL_ART_FRAME_COLORS, CUSTOM_WALL_ART_FRAME_COLORS, getAvailableSizes, getFrameColors, getFrameImages, getDefaultSize, WALL_ART_CATEGORIES, getWallArtCategory, getWallArtCategoryList, type WallArtFrameColor, getProductStock, getProductSizePrice, getProductSizeComparePrice, getProductTierRank, products, searchProducts, storeCategories, getStoreCategories, useStoreCategories, useLiveProducts, useLiveProductsWithStatus, optimizeCloudinary, getDynamicPosterCategories, isPosterCategory, type DynamicPosterCategory, type PosterSize, type Product, type Orientation, type StoreCategory } from '@/lib/catalog';
@@ -1581,6 +1582,10 @@ function ProductPageContent({ product, liveProducts }: { product: Product; liveP
   // Posters and wall art always show the standard text; other products show what the admin wrote
   // (or the standard text until the admin saves some).
   const usesStandardInfo = isPoster || isWallArtCategory(product.category);
+  // SEO: this product's own title, description, canonical and share image
+  useEffect(() => {
+    productPageMeta(product, productKindLabel(product.collection || product.category));
+  }, [product.id, product.slug, product.title]);
   const [savedDetails, setSavedDetails] = useState<ProductDetails | null>(null);
   const [detailsReady, setDetailsReady] = useState(false);
   useEffect(() => {

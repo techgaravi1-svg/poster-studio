@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ReactNode, useEffect, useState, useCallback } from 'react';
+import { lazy, Suspense, type ReactNode, useEffect, useLayoutEffect, useState, useCallback } from 'react';
+import { applyRouteDefaults } from '@/lib/seo';
 import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { SiteShell } from '@/components/storefront';
@@ -36,6 +37,8 @@ const INTRO_KEY = 'dungeons_intro_played';
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [location]);
+  // SEO tags for this route (layout effect, so pages that load data can refine them afterwards)
+  useLayoutEffect(() => { applyRouteDefaults(location + window.location.search); }, [location]);
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
 }
 

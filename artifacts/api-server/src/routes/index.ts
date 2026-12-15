@@ -12,6 +12,7 @@ import heroSlidesRouter from './hero-slides';
 import productDetailsRouter from './product-details';
 import partnerRouter from './partner';
 import reportsRouter from './reports';
+import seoRouter from './seo';
 
 const router: Router = Router();
 
@@ -28,5 +29,7 @@ router.use(heroSlidesRouter);
 router.use(productDetailsRouter);
 router.use(partnerRouter);
 router.use(reportsRouter);
+
+router.use(seoRouter);
 
 export default router;

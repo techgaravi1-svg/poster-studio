@@ -84,7 +84,7 @@ export function PartnerRequestPage() {
   const [showForm, setShowForm] = useState(readApply);
 
   useEffect(() => {
-    document.title = 'Partner With Us | Sell on DUNGEONS';
+    document.title = 'Sell on DUNGEONS | Become a Seller & Grow Your Home Decor Business';
     window.scrollTo(0, 0);
   }, []);
 

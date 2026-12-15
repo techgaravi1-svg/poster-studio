@@ -20721,27 +20721,27 @@ var require_router = __commonJS({
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module2.exports = Router15;
+    module2.exports = Router16;
     module2.exports.Route = Route;
-    function Router15(options) {
-      if (!(this instanceof Router15)) {
-        return new Router15(options);
+    function Router16(options) {
+      if (!(this instanceof Router16)) {
+        return new Router16(options);
       }
       const opts = options || {};
-      function router15(req, res, next) {
-        router15.handle(req, res, next);
+      function router16(req, res, next) {
+        router16.handle(req, res, next);
       }
-      Object.setPrototypeOf(router15, this);
-      router15.caseSensitive = opts.caseSensitive;
-      router15.mergeParams = opts.mergeParams;
-      router15.params = {};
-      router15.strict = opts.strict;
-      router15.stack = [];
-      return router15;
+      Object.setPrototypeOf(router16, this);
+      router16.caseSensitive = opts.caseSensitive;
+      router16.mergeParams = opts.mergeParams;
+      router16.params = {};
+      router16.strict = opts.strict;
+      router16.stack = [];
+      return router16;
     }
-    Router15.prototype = function() {
+    Router16.prototype = function() {
     };
-    Router15.prototype.param = function param(name, fn) {
+    Router16.prototype.param = function param(name, fn) {
       if (!name) {
         throw new TypeError("argument name is required");
       }
@@ -20761,7 +20761,7 @@ var require_router = __commonJS({
       params.push(fn);
       return this;
     };
-    Router15.prototype.handle = function handle(req, res, callback) {
+    Router16.prototype.handle = function handle(req, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
@@ -20888,7 +20888,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router15.prototype.use = function use(handler) {
+    Router16.prototype.use = function use(handler) {
       let offset = 0;
       let path = "/";
       if (typeof handler !== "function") {
@@ -20921,7 +20921,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router15.prototype.route = function route(path) {
+    Router16.prototype.route = function route(path) {
       const route2 = new Route(path);
       const layer = new Layer(path, {
         sensitive: this.caseSensitive,
@@ -20936,7 +20936,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router15.prototype[method] = function(path) {
+      Router16.prototype[method] = function(path) {
         const route = this.route(path);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -21119,13 +21119,13 @@ var require_application = __commonJS({
     var compileTrust = require_utils3().compileTrust;
     var resolve = require("node:path").resolve;
     var once = require_once();
-    var Router15 = require_router();
+    var Router16 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports2 = module2.exports = {};
     var trustProxyDefaultSymbol = "@@symbol:trust_proxy_default";
     app2.init = function init() {
-      var router15 = null;
+      var router16 = null;
       this.cache = /* @__PURE__ */ Object.create(null);
       this.engines = /* @__PURE__ */ Object.create(null);
       this.settings = /* @__PURE__ */ Object.create(null);
@@ -21134,13 +21134,13 @@ var require_application = __commonJS({
         configurable: true,
         enumerable: true,
         get: function getrouter() {
-          if (router15 === null) {
-            router15 = new Router15({
+          if (router16 === null) {
+            router16 = new Router16({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
           }
-          return router15;
+          return router16;
         }
       });
     };
@@ -21211,15 +21211,15 @@ var require_application = __commonJS({
       if (fns.length === 0) {
         throw new TypeError("app.use() requires a middleware function");
       }
-      var router15 = this.router;
+      var router16 = this.router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router15.use(path, fn2);
+          return router16.use(path, fn2);
         }
         debug(".use app under %s", path);
         fn2.mountpath = path;
         fn2.parent = this;
-        router15.use(path, function mounted_app(req, res, next) {
+        router16.use(path, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             Object.setPrototypeOf(req, orig.request);
@@ -23728,7 +23728,7 @@ var require_express = __commonJS({
     var EventEmitter = require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router15 = require_router();
+    var Router16 = require_router();
     var req = require_request();
     var res = require_response();
     exports2 = module2.exports = createApplication;
@@ -23750,8 +23750,8 @@ var require_express = __commonJS({
     exports2.application = proto;
     exports2.request = req;
     exports2.response = res;
-    exports2.Route = Router15.Route;
-    exports2.Router = Router15;
+    exports2.Route = Router16.Route;
+    exports2.Router = Router16;
     exports2.json = bodyParser.json;
     exports2.raw = bodyParser.raw;
     exports2.static = require_serve_static();
@@ -28240,7 +28240,7 @@ var require_pino = __commonJS({
         messageKey,
         errorKey,
         nestedKey,
-        base,
+        base: base2,
         name,
         level,
         customLevels,
@@ -28279,11 +28279,11 @@ var require_pino = __commonJS({
         [formattersSym]: allFormatters
       });
       let chindings = "";
-      if (base !== null) {
+      if (base2 !== null) {
         if (name === void 0) {
-          chindings = coreChindings(base);
+          chindings = coreChindings(base2);
         } else {
-          chindings = coreChindings(Object.assign({}, base, { name }));
+          chindings = coreChindings(Object.assign({}, base2, { name }));
         }
       }
       const time2 = timestamp instanceof Function ? timestamp : timestamp ? epochTime : nullTime;
@@ -36750,7 +36750,7 @@ var require_trees = __commonJS({
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var extra = desc.stat_desc.extra_bits;
-      var base = desc.stat_desc.extra_base;
+      var base2 = desc.stat_desc.extra_base;
       var max_length = desc.stat_desc.max_length;
       var h;
       var n, m;
@@ -36775,8 +36775,8 @@ var require_trees = __commonJS({
         }
         s.bl_count[bits]++;
         xbits = 0;
-        if (n >= base) {
-          xbits = extra[n - base];
+        if (n >= base2) {
+          xbits = extra[n - base2];
         }
         f = tree[n * 2];
         s.opt_len += f * (bits + xbits);
@@ -39110,7 +39110,7 @@ var require_inftrees = __commonJS({
       var low;
       var mask;
       var next;
-      var base = null;
+      var base2 = null;
       var base_index = 0;
       var end;
       var count = new utils.Buf16(MAXBITS + 1);
@@ -39168,16 +39168,16 @@ var require_inftrees = __commonJS({
         }
       }
       if (type === CODES) {
-        base = extra = work;
+        base2 = extra = work;
         end = 19;
       } else if (type === LENS) {
-        base = lbase;
+        base2 = lbase;
         base_index -= 257;
         extra = lext;
         extra_index -= 257;
         end = 256;
       } else {
-        base = dbase;
+        base2 = dbase;
         extra = dext;
         end = -1;
       }
@@ -39200,7 +39200,7 @@ var require_inftrees = __commonJS({
           here_val = work[sym];
         } else if (work[sym] > end) {
           here_op = extra[extra_index + work[sym]];
-          here_val = base[base_index + work[sym]];
+          here_val = base2[base_index + work[sym]];
         } else {
           here_op = 32 + 64;
           here_val = 0;
@@ -45580,10 +45580,10 @@ var require_xml_stream = __commonJS({
     var CLOSE_ANGLE = ">";
     var OPEN_ANGLE_SLASH = "</";
     var CLOSE_SLASH_ANGLE = "/>";
-    function pushAttribute(xml, name, value) {
-      xml.push(` ${name}="${utils.xmlEncode(value.toString())}"`);
+    function pushAttribute(xml2, name, value) {
+      xml2.push(` ${name}="${utils.xmlEncode(value.toString())}"`);
     }
-    function pushAttributes(xml, attributes) {
+    function pushAttributes(xml2, attributes) {
       if (attributes) {
         const tmp = [];
         _2.each(attributes, (value, name) => {
@@ -45591,7 +45591,7 @@ var require_xml_stream = __commonJS({
             pushAttribute(tmp, name, value);
           }
         });
-        xml.push(tmp.join(""));
+        xml2.push(tmp.join(""));
       }
     }
     var XmlStream = class {
@@ -45607,21 +45607,21 @@ var require_xml_stream = __commonJS({
         return this._xml.length;
       }
       openXml(docAttributes) {
-        const xml = this._xml;
-        xml.push("<?xml");
-        pushAttributes(xml, docAttributes);
-        xml.push("?>\n");
+        const xml2 = this._xml;
+        xml2.push("<?xml");
+        pushAttributes(xml2, docAttributes);
+        xml2.push("?>\n");
       }
       openNode(name, attributes) {
         const parent = this.tos;
-        const xml = this._xml;
+        const xml2 = this._xml;
         if (parent && this.open) {
-          xml.push(CLOSE_ANGLE);
+          xml2.push(CLOSE_ANGLE);
         }
         this._stack.push(name);
-        xml.push(OPEN_ANGLE);
-        xml.push(name);
-        pushAttributes(xml, attributes);
+        xml2.push(OPEN_ANGLE);
+        xml2.push(name);
+        pushAttributes(xml2, attributes);
         this.leaf = true;
         this.open = true;
       }
@@ -45640,31 +45640,31 @@ var require_xml_stream = __commonJS({
         pushAttributes(this._xml, attrs);
       }
       writeText(text) {
-        const xml = this._xml;
+        const xml2 = this._xml;
         if (this.open) {
-          xml.push(CLOSE_ANGLE);
+          xml2.push(CLOSE_ANGLE);
           this.open = false;
         }
         this.leaf = false;
-        xml.push(utils.xmlEncode(text.toString()));
+        xml2.push(utils.xmlEncode(text.toString()));
       }
-      writeXml(xml) {
+      writeXml(xml2) {
         if (this.open) {
           this._xml.push(CLOSE_ANGLE);
           this.open = false;
         }
         this.leaf = false;
-        this._xml.push(xml);
+        this._xml.push(xml2);
       }
       closeNode() {
         const node = this._stack.pop();
-        const xml = this._xml;
+        const xml2 = this._xml;
         if (this.leaf) {
-          xml.push(CLOSE_SLASH_ANGLE);
+          xml2.push(CLOSE_SLASH_ANGLE);
         } else {
-          xml.push(OPEN_ANGLE_SLASH);
-          xml.push(node);
-          xml.push(CLOSE_ANGLE);
+          xml2.push(OPEN_ANGLE_SLASH);
+          xml2.push(node);
+          xml2.push(CLOSE_ANGLE);
         }
         this.open = false;
         this.leaf = false;
@@ -49663,11 +49663,11 @@ var require_styles_xform = __commonJS({
       // =========================================================================
       // Private Interface
       _addStyle(style) {
-        const xml = this.map.style.toXml(style);
-        let index = this.index.style[xml];
+        const xml2 = this.map.style.toXml(style);
+        let index = this.index.style[xml2];
         if (index === void 0) {
-          index = this.index.style[xml] = this.model.styles.length;
-          this.model.styles.push(xml);
+          index = this.index.style[xml2] = this.model.styles.length;
+          this.model.styles.push(xml2);
         }
         return index;
       }
@@ -49679,40 +49679,40 @@ var require_styles_xform = __commonJS({
         index = this.index.numFmt[formatCode];
         if (index !== void 0) return index;
         index = this.index.numFmt[formatCode] = NUMFMT_BASE + this.model.numFmts.length;
-        const xml = this.map.numFmt.toXml({ id: index, formatCode });
-        this.model.numFmts.push(xml);
+        const xml2 = this.map.numFmt.toXml({ id: index, formatCode });
+        this.model.numFmts.push(xml2);
         return index;
       }
       // =========================================================================
       // Fonts
       _addFont(font) {
-        const xml = this.map.font.toXml(font);
-        let index = this.index.font[xml];
+        const xml2 = this.map.font.toXml(font);
+        let index = this.index.font[xml2];
         if (index === void 0) {
-          index = this.index.font[xml] = this.model.fonts.length;
-          this.model.fonts.push(xml);
+          index = this.index.font[xml2] = this.model.fonts.length;
+          this.model.fonts.push(xml2);
         }
         return index;
       }
       // =========================================================================
       // Borders
       _addBorder(border) {
-        const xml = this.map.border.toXml(border);
-        let index = this.index.border[xml];
+        const xml2 = this.map.border.toXml(border);
+        let index = this.index.border[xml2];
         if (index === void 0) {
-          index = this.index.border[xml] = this.model.borders.length;
-          this.model.borders.push(xml);
+          index = this.index.border[xml2] = this.model.borders.length;
+          this.model.borders.push(xml2);
         }
         return index;
       }
       // =========================================================================
       // Fills
       _addFill(fill2) {
-        const xml = this.map.fill.toXml(fill2);
-        let index = this.index.fill[xml];
+        const xml2 = this.map.fill.toXml(fill2);
+        let index = this.index.fill[xml2];
         if (index === void 0) {
-          index = this.index.fill[xml] = this.model.fills.length;
-          this.model.fills.push(xml);
+          index = this.index.fill[xml2] = this.model.fills.length;
+          this.model.fills.push(xml2);
         }
         return index;
       }
@@ -50350,10 +50350,10 @@ var require_shared_strings_xform = __commonJS({
         return index;
       }
       addRichText(value) {
-        const xml = this.sharedStringXform.toXml(value);
-        let index = this.rich[xml];
+        const xml2 = this.sharedStringXform.toXml(value);
+        let index = this.rich[xml2];
         if (index === void 0) {
-          index = this.rich[xml] = this.model.values.length;
+          index = this.rich[xml2] = this.model.values.length;
           this.model.values.push(value);
         }
         this.model.count++;
@@ -57587,10 +57587,10 @@ var require_xlsx = __commonJS({
           const { drawing } = worksheet;
           if (drawing) {
             drawingXform.prepare(drawing, {});
-            let xml = drawingXform.toXml(drawing);
-            zip.append(xml, { name: `xl/drawings/${drawing.name}.xml` });
-            xml = relsXform.toXml(drawing.rels);
-            zip.append(xml, { name: `xl/drawings/_rels/${drawing.name}.xml.rels` });
+            let xml2 = drawingXform.toXml(drawing);
+            zip.append(xml2, { name: `xl/drawings/${drawing.name}.xml` });
+            xml2 = relsXform.toXml(drawing.rels);
+            zip.append(xml2, { name: `xl/drawings/_rels/${drawing.name}.xml.rels` });
           }
         });
       }
@@ -57607,13 +57607,13 @@ var require_xlsx = __commonJS({
       }
       async addContentTypes(zip, model) {
         const xform = new ContentTypesXform();
-        const xml = xform.toXml(model);
-        zip.append(xml, { name: "[Content_Types].xml" });
+        const xml2 = xform.toXml(model);
+        zip.append(xml2, { name: "[Content_Types].xml" });
       }
       async addApp(zip, model) {
         const xform = new AppXform();
-        const xml = xform.toXml(model);
-        zip.append(xml, { name: "docProps/app.xml" });
+        const xml2 = xform.toXml(model);
+        zip.append(xml2, { name: "docProps/app.xml" });
       }
       async addCore(zip, model) {
         const coreXform = new CoreXform();
@@ -57622,19 +57622,19 @@ var require_xlsx = __commonJS({
       async addThemes(zip, model) {
         const themes = model.themes || { theme1: theme1Xml };
         Object.keys(themes).forEach((name) => {
-          const xml = themes[name];
+          const xml2 = themes[name];
           const path = `xl/theme/${name}.xml`;
-          zip.append(xml, { name: path });
+          zip.append(xml2, { name: path });
         });
       }
       async addOfficeRels(zip) {
         const xform = new RelationshipsXform();
-        const xml = xform.toXml([
+        const xml2 = xform.toXml([
           { Id: "rId1", Type: _XLSX.RelType.OfficeDocument, Target: "xl/workbook.xml" },
           { Id: "rId2", Type: _XLSX.RelType.CoreProperties, Target: "docProps/core.xml" },
           { Id: "rId3", Type: _XLSX.RelType.ExtenderProperties, Target: "docProps/app.xml" }
         ]);
-        zip.append(xml, { name: "_rels/.rels" });
+        zip.append(xml2, { name: "_rels/.rels" });
       }
       async addWorkbookRels(zip, model) {
         let count = 1;
@@ -57658,8 +57658,8 @@ var require_xlsx = __commonJS({
           });
         });
         const xform = new RelationshipsXform();
-        const xml = xform.toXml(relationships);
-        zip.append(xml, { name: "xl/_rels/workbook.xml.rels" });
+        const xml2 = xform.toXml(relationships);
+        zip.append(xml2, { name: "xl/_rels/workbook.xml.rels" });
       }
       async addSharedStrings(zip, model) {
         if (model.sharedStrings && model.sharedStrings.count) {
@@ -57667,9 +57667,9 @@ var require_xlsx = __commonJS({
         }
       }
       async addStyles(zip, model) {
-        const { xml } = model.styles;
-        if (xml) {
-          zip.append(xml, { name: "xl/styles.xml" });
+        const { xml: xml2 } = model.styles;
+        if (xml2) {
+          zip.append(xml2, { name: "xl/styles.xml" });
         }
       }
       async addWorkbook(zip, model) {
@@ -67436,18 +67436,18 @@ var require_old = __commonJS({
       var original = p, seenLinks = {}, knownHard = {};
       var pos;
       var current;
-      var base;
+      var base2;
       var previous;
       start();
       function start() {
         var m = splitRootRe.exec(p);
         pos = m[0].length;
         current = m[0];
-        base = m[0];
+        base2 = m[0];
         previous = "";
-        if (isWindows && !knownHard[base]) {
-          fs.lstatSync(base);
-          knownHard[base] = true;
+        if (isWindows && !knownHard[base2]) {
+          fs.lstatSync(base2);
+          knownHard[base2] = true;
         }
       }
       while (pos < p.length) {
@@ -67455,19 +67455,19 @@ var require_old = __commonJS({
         var result = nextPartRe.exec(p);
         previous = current;
         current += result[0];
-        base = previous + result[1];
+        base2 = previous + result[1];
         pos = nextPartRe.lastIndex;
-        if (knownHard[base] || cache && cache[base] === base) {
+        if (knownHard[base2] || cache && cache[base2] === base2) {
           continue;
         }
         var resolvedLink;
-        if (cache && Object.prototype.hasOwnProperty.call(cache, base)) {
-          resolvedLink = cache[base];
+        if (cache && Object.prototype.hasOwnProperty.call(cache, base2)) {
+          resolvedLink = cache[base2];
         } else {
-          var stat = fs.lstatSync(base);
+          var stat = fs.lstatSync(base2);
           if (!stat.isSymbolicLink()) {
-            knownHard[base] = true;
-            if (cache) cache[base] = base;
+            knownHard[base2] = true;
+            if (cache) cache[base2] = base2;
             continue;
           }
           var linkTarget = null;
@@ -67478,11 +67478,11 @@ var require_old = __commonJS({
             }
           }
           if (linkTarget === null) {
-            fs.statSync(base);
-            linkTarget = fs.readlinkSync(base);
+            fs.statSync(base2);
+            linkTarget = fs.readlinkSync(base2);
           }
           resolvedLink = pathModule.resolve(previous, linkTarget);
-          if (cache) cache[base] = resolvedLink;
+          if (cache) cache[base2] = resolvedLink;
           if (!isWindows) seenLinks[id] = linkTarget;
         }
         p = pathModule.resolve(resolvedLink, p.slice(pos));
@@ -67503,19 +67503,19 @@ var require_old = __commonJS({
       var original = p, seenLinks = {}, knownHard = {};
       var pos;
       var current;
-      var base;
+      var base2;
       var previous;
       start();
       function start() {
         var m = splitRootRe.exec(p);
         pos = m[0].length;
         current = m[0];
-        base = m[0];
+        base2 = m[0];
         previous = "";
-        if (isWindows && !knownHard[base]) {
-          fs.lstat(base, function(err) {
+        if (isWindows && !knownHard[base2]) {
+          fs.lstat(base2, function(err) {
             if (err) return cb(err);
-            knownHard[base] = true;
+            knownHard[base2] = true;
             LOOP();
           });
         } else {
@@ -67531,41 +67531,41 @@ var require_old = __commonJS({
         var result = nextPartRe.exec(p);
         previous = current;
         current += result[0];
-        base = previous + result[1];
+        base2 = previous + result[1];
         pos = nextPartRe.lastIndex;
-        if (knownHard[base] || cache && cache[base] === base) {
+        if (knownHard[base2] || cache && cache[base2] === base2) {
           return process.nextTick(LOOP);
         }
-        if (cache && Object.prototype.hasOwnProperty.call(cache, base)) {
-          return gotResolvedLink(cache[base]);
+        if (cache && Object.prototype.hasOwnProperty.call(cache, base2)) {
+          return gotResolvedLink(cache[base2]);
         }
-        return fs.lstat(base, gotStat);
+        return fs.lstat(base2, gotStat);
       }
       function gotStat(err, stat) {
         if (err) return cb(err);
         if (!stat.isSymbolicLink()) {
-          knownHard[base] = true;
-          if (cache) cache[base] = base;
+          knownHard[base2] = true;
+          if (cache) cache[base2] = base2;
           return process.nextTick(LOOP);
         }
         if (!isWindows) {
           var id = stat.dev.toString(32) + ":" + stat.ino.toString(32);
           if (seenLinks.hasOwnProperty(id)) {
-            return gotTarget(null, seenLinks[id], base);
+            return gotTarget(null, seenLinks[id], base2);
           }
         }
-        fs.stat(base, function(err2) {
+        fs.stat(base2, function(err2) {
           if (err2) return cb(err2);
-          fs.readlink(base, function(err3, target) {
+          fs.readlink(base2, function(err3, target) {
             if (!isWindows) seenLinks[id] = target;
             gotTarget(err3, target);
           });
         });
       }
-      function gotTarget(err, target, base2) {
+      function gotTarget(err, target, base3) {
         if (err) return cb(err);
         var resolvedLink = pathModule.resolve(previous, target);
-        if (cache) cache[base2] = resolvedLink;
+        if (cache) cache[base3] = resolvedLink;
         gotResolvedLink(resolvedLink);
       }
       function gotResolvedLink(resolvedLink) {
@@ -67805,14 +67805,14 @@ var require_brace_expansion2 = __commonJS({
     function gte(i, y) {
       return i >= y;
     }
-    function combine(acc, base, pre, values, max, maxLength, dropEmpties, outBase, budget) {
+    function combine(acc, base2, pre, values, max, maxLength, dropEmpties, outBase, budget) {
       var out = [];
       var length = 0;
       var nonEmpty;
       outer: for (var a = 0; a < acc.length; a++) {
         var prefix = acc[a] + pre;
         var vs = values;
-        if (dropEmpties && prefix.length === base[a]) {
+        if (dropEmpties && prefix.length === base2[a]) {
           if (!nonEmpty) nonEmpty = values.filter(Boolean);
           vs = nonEmpty;
         }
@@ -67821,7 +67821,7 @@ var require_brace_expansion2 = __commonJS({
           var expansion = prefix + vs[v];
           if (length + expansion.length > maxLength) break outer;
           out.push(expansion);
-          outBase.push(base[a]);
+          outBase.push(base2[a]);
           length += expansion.length;
         }
       }
@@ -70147,11 +70147,11 @@ var require_archiver_utils = __commonJS({
     utils.unixifyPath = function(filepath) {
       return normalizePath(filepath, false).replace(/^\w+:/, "");
     };
-    utils.walkdir = function(dirpath, base, callback) {
+    utils.walkdir = function(dirpath, base2, callback) {
       var results = [];
-      if (typeof base === "function") {
-        callback = base;
-        base = dirpath;
+      if (typeof base2 === "function") {
+        callback = base2;
+        base2 = dirpath;
       }
       fs.readdir(dirpath, function(err, list) {
         var i = 0;
@@ -70169,11 +70169,11 @@ var require_archiver_utils = __commonJS({
           fs.stat(filepath, function(err2, stats) {
             results.push({
               path: filepath,
-              relative: path.relative(base, filepath).replace(/\\/g, "/"),
+              relative: path.relative(base2, filepath).replace(/\\/g, "/"),
               stats
             });
             if (stats && stats.isDirectory()) {
-              utils.walkdir(filepath, base, function(err3, res) {
+              utils.walkdir(filepath, base2, function(err3, res) {
                 res.forEach(function(dirEntry) {
                   results.push(dirEntry);
                 });
@@ -72346,11 +72346,11 @@ var require_archiver_utils2 = __commonJS({
     utils.unixifyPath = function(filepath) {
       return normalizePath(filepath, false).replace(/^\w+:/, "");
     };
-    utils.walkdir = function(dirpath, base, callback) {
+    utils.walkdir = function(dirpath, base2, callback) {
       var results = [];
-      if (typeof base === "function") {
-        callback = base;
-        base = dirpath;
+      if (typeof base2 === "function") {
+        callback = base2;
+        base2 = dirpath;
       }
       fs.readdir(dirpath, function(err, list) {
         var i = 0;
@@ -72368,11 +72368,11 @@ var require_archiver_utils2 = __commonJS({
           fs.stat(filepath, function(err2, stats) {
             results.push({
               path: filepath,
-              relative: path.relative(base, filepath).replace(/\\/g, "/"),
+              relative: path.relative(base2, filepath).replace(/\\/g, "/"),
               stats
             });
             if (stats && stats.isDirectory()) {
-              utils.walkdir(filepath, base, function(err3, res) {
+              utils.walkdir(filepath, base2, function(err3, res) {
                 res.forEach(function(dirEntry) {
                   results.push(dirEntry);
                 });
@@ -74772,12 +74772,12 @@ var require_workbook_writer = __commonJS({
       addOfficeRels() {
         return new Promise((resolve) => {
           const xform = new RelationshipsXform();
-          const xml = xform.toXml([
+          const xml2 = xform.toXml([
             { Id: "rId1", Type: RelType.OfficeDocument, Target: "xl/workbook.xml" },
             { Id: "rId2", Type: RelType.CoreProperties, Target: "docProps/core.xml" },
             { Id: "rId3", Type: RelType.ExtenderProperties, Target: "docProps/app.xml" }
           ]);
-          this.zip.append(xml, { name: "/_rels/.rels" });
+          this.zip.append(xml2, { name: "/_rels/.rels" });
           resolve();
         });
       }
@@ -74790,8 +74790,8 @@ var require_workbook_writer = __commonJS({
             media: this.media
           };
           const xform = new ContentTypesXform();
-          const xml = xform.toXml(model);
-          this.zip.append(xml, { name: "[Content_Types].xml" });
+          const xml2 = xform.toXml(model);
+          this.zip.append(xml2, { name: "[Content_Types].xml" });
           resolve();
         });
       }
@@ -74822,16 +74822,16 @@ var require_workbook_writer = __commonJS({
             worksheets: this._worksheets.filter(Boolean)
           };
           const xform = new AppXform();
-          const xml = xform.toXml(model);
-          this.zip.append(xml, { name: "docProps/app.xml" });
+          const xml2 = xform.toXml(model);
+          this.zip.append(xml2, { name: "docProps/app.xml" });
           resolve();
         });
       }
       addCore() {
         return new Promise((resolve) => {
           const coreXform = new CoreXform();
-          const xml = coreXform.toXml(this);
-          this.zip.append(xml, { name: "docProps/core.xml" });
+          const xml2 = coreXform.toXml(this);
+          this.zip.append(xml2, { name: "docProps/core.xml" });
           resolve();
         });
       }
@@ -74839,8 +74839,8 @@ var require_workbook_writer = __commonJS({
         if (this.sharedStrings.count) {
           return new Promise((resolve) => {
             const sharedStringsXform = new SharedStringsXform();
-            const xml = sharedStringsXform.toXml(this.sharedStrings);
-            this.zip.append(xml, { name: "/xl/sharedStrings.xml" });
+            const xml2 = sharedStringsXform.toXml(this.sharedStrings);
+            this.zip.append(xml2, { name: "/xl/sharedStrings.xml" });
             resolve();
           });
         }
@@ -74871,8 +74871,8 @@ var require_workbook_writer = __commonJS({
         });
         return new Promise((resolve) => {
           const xform = new RelationshipsXform();
-          const xml = xform.toXml(relationships);
-          this.zip.append(xml, { name: "/xl/_rels/workbook.xml.rels" });
+          const xml2 = xform.toXml(relationships);
+          this.zip.append(xml2, { name: "/xl/_rels/workbook.xml.rels" });
           resolve();
         });
       }
@@ -85472,14 +85472,14 @@ var require_promise = __commonJS({
             this._rejectionHandler0 = domain === null ? reject : util2.domainBind(domain, reject);
           }
         } else {
-          var base = index * 4 - 4;
-          this[base + 2] = promise;
-          this[base + 3] = receiver;
+          var base2 = index * 4 - 4;
+          this[base2 + 2] = promise;
+          this[base2 + 3] = receiver;
           if (typeof fulfill === "function") {
-            this[base + 0] = domain === null ? fulfill : util2.domainBind(domain, fulfill);
+            this[base2 + 0] = domain === null ? fulfill : util2.domainBind(domain, fulfill);
           }
           if (typeof reject === "function") {
-            this[base + 1] = domain === null ? reject : util2.domainBind(domain, reject);
+            this[base2 + 1] = domain === null ? reject : util2.domainBind(domain, reject);
           }
         }
         this._setLength(index + 1);
@@ -85654,8 +85654,8 @@ var require_promise = __commonJS({
         this._settlePromise(promise, handler, receiver, value);
       };
       Promise2.prototype._clearCallbackDataAtIndex = function(index) {
-        var base = index * 4 - 4;
-        this[base + 2] = this[base + 3] = this[base + 0] = this[base + 1] = void 0;
+        var base2 = index * 4 - 4;
+        this[base2 + 2] = this[base2 + 3] = this[base2 + 0] = this[base2 + 1] = void 0;
       };
       Promise2.prototype._fulfill = function(value) {
         var bitField = this._bitField;
@@ -88312,16 +88312,16 @@ var require_BigInteger = __commonJS({
         return Math.ceil(n);
       }
       function add(a, b) {
-        var l_a = a.length, l_b = b.length, r = new Array(l_a), carry = 0, base = BASE, sum, i2;
+        var l_a = a.length, l_b = b.length, r = new Array(l_a), carry = 0, base2 = BASE, sum, i2;
         for (i2 = 0; i2 < l_b; i2++) {
           sum = a[i2] + b[i2] + carry;
-          carry = sum >= base ? 1 : 0;
-          r[i2] = sum - carry * base;
+          carry = sum >= base2 ? 1 : 0;
+          r[i2] = sum - carry * base2;
         }
         while (i2 < l_a) {
           sum = a[i2] + carry;
-          carry = sum === base ? 1 : 0;
-          r[i2++] = sum - carry * base;
+          carry = sum === base2 ? 1 : 0;
+          r[i2++] = sum - carry * base2;
         }
         if (carry > 0) r.push(carry);
         return r;
@@ -88331,16 +88331,16 @@ var require_BigInteger = __commonJS({
         return add(b, a);
       }
       function addSmall(a, carry) {
-        var l2 = a.length, r = new Array(l2), base = BASE, sum, i2;
+        var l2 = a.length, r = new Array(l2), base2 = BASE, sum, i2;
         for (i2 = 0; i2 < l2; i2++) {
-          sum = a[i2] - base + carry;
-          carry = Math.floor(sum / base);
-          r[i2] = sum - carry * base;
+          sum = a[i2] - base2 + carry;
+          carry = Math.floor(sum / base2);
+          r[i2] = sum - carry * base2;
           carry += 1;
         }
         while (carry > 0) {
-          r[i2++] = carry % base;
-          carry = Math.floor(carry / base);
+          r[i2++] = carry % base2;
+          carry = Math.floor(carry / base2);
         }
         return r;
       }
@@ -88375,18 +88375,18 @@ var require_BigInteger = __commonJS({
       };
       NativeBigInt.prototype.plus = NativeBigInt.prototype.add;
       function subtract(a, b) {
-        var a_l = a.length, b_l = b.length, r = new Array(a_l), borrow = 0, base = BASE, i2, difference;
+        var a_l = a.length, b_l = b.length, r = new Array(a_l), borrow = 0, base2 = BASE, i2, difference;
         for (i2 = 0; i2 < b_l; i2++) {
           difference = a[i2] - borrow - b[i2];
           if (difference < 0) {
-            difference += base;
+            difference += base2;
             borrow = 1;
           } else borrow = 0;
           r[i2] = difference;
         }
         for (i2 = b_l; i2 < a_l; i2++) {
           difference = a[i2] - borrow;
-          if (difference < 0) difference += base;
+          if (difference < 0) difference += base2;
           else {
             r[i2++] = difference;
             break;
@@ -88415,12 +88415,12 @@ var require_BigInteger = __commonJS({
         return new BigInteger(value, sign);
       }
       function subtractSmall(a, b, sign) {
-        var l2 = a.length, r = new Array(l2), carry = -b, base = BASE, i2, difference;
+        var l2 = a.length, r = new Array(l2), carry = -b, base2 = BASE, i2, difference;
         for (i2 = 0; i2 < l2; i2++) {
           difference = a[i2] + carry;
-          carry = Math.floor(difference / base);
-          difference %= base;
-          r[i2] = difference < 0 ? difference + base : difference;
+          carry = Math.floor(difference / base2);
+          difference %= base2;
+          r[i2] = difference < 0 ? difference + base2 : difference;
         }
         r = arrayToSmall(r);
         if (typeof r === "number") {
@@ -88479,14 +88479,14 @@ var require_BigInteger = __commonJS({
         return new NativeBigInt(this.value >= 0 ? this.value : -this.value);
       };
       function multiplyLong(a, b) {
-        var a_l = a.length, b_l = b.length, l2 = a_l + b_l, r = createArray(l2), base = BASE, product, carry, i2, a_i, b_j;
+        var a_l = a.length, b_l = b.length, l2 = a_l + b_l, r = createArray(l2), base2 = BASE, product, carry, i2, a_i, b_j;
         for (i2 = 0; i2 < a_l; ++i2) {
           a_i = a[i2];
           for (var j = 0; j < b_l; ++j) {
             b_j = b[j];
             product = a_i * b_j + r[i2 + j];
-            carry = Math.floor(product / base);
-            r[i2 + j] = product - carry * base;
+            carry = Math.floor(product / base2);
+            r[i2 + j] = product - carry * base2;
             r[i2 + j + 1] += carry;
           }
         }
@@ -88494,15 +88494,15 @@ var require_BigInteger = __commonJS({
         return r;
       }
       function multiplySmall(a, b) {
-        var l2 = a.length, r = new Array(l2), base = BASE, carry = 0, product, i2;
+        var l2 = a.length, r = new Array(l2), base2 = BASE, carry = 0, product, i2;
         for (i2 = 0; i2 < l2; i2++) {
           product = a[i2] * b + carry;
-          carry = Math.floor(product / base);
-          r[i2] = product - carry * base;
+          carry = Math.floor(product / base2);
+          r[i2] = product - carry * base2;
         }
         while (carry > 0) {
-          r[i2++] = carry % base;
-          carry = Math.floor(carry / base);
+          r[i2++] = carry % base2;
+          carry = Math.floor(carry / base2);
         }
         return r;
       }
@@ -88568,15 +88568,15 @@ var require_BigInteger = __commonJS({
       };
       NativeBigInt.prototype.times = NativeBigInt.prototype.multiply;
       function square(a) {
-        var l2 = a.length, r = createArray(l2 + l2), base = BASE, product, carry, i2, a_i, a_j;
+        var l2 = a.length, r = createArray(l2 + l2), base2 = BASE, product, carry, i2, a_i, a_j;
         for (i2 = 0; i2 < l2; i2++) {
           a_i = a[i2];
           carry = 0 - a_i * a_i;
           for (var j = i2; j < l2; j++) {
             a_j = a[j];
             product = 2 * (a_i * a_j) + r[i2 + j] + carry;
-            carry = Math.floor(product / base);
-            r[i2 + j] = product - carry * base;
+            carry = Math.floor(product / base2);
+            r[i2 + j] = product - carry * base2;
           }
           r[i2 + l2] = carry;
         }
@@ -88595,25 +88595,25 @@ var require_BigInteger = __commonJS({
         return new NativeBigInt(this.value * this.value);
       };
       function divMod1(a, b) {
-        var a_l = a.length, b_l = b.length, base = BASE, result = createArray(b.length), divisorMostSignificantDigit = b[b_l - 1], lambda = Math.ceil(base / (2 * divisorMostSignificantDigit)), remainder = multiplySmall(a, lambda), divisor = multiplySmall(b, lambda), quotientDigit, shift, carry, borrow, i2, l2, q;
+        var a_l = a.length, b_l = b.length, base2 = BASE, result = createArray(b.length), divisorMostSignificantDigit = b[b_l - 1], lambda = Math.ceil(base2 / (2 * divisorMostSignificantDigit)), remainder = multiplySmall(a, lambda), divisor = multiplySmall(b, lambda), quotientDigit, shift, carry, borrow, i2, l2, q;
         if (remainder.length <= a_l) remainder.push(0);
         divisor.push(0);
         divisorMostSignificantDigit = divisor[b_l - 1];
         for (shift = a_l - b_l; shift >= 0; shift--) {
-          quotientDigit = base - 1;
+          quotientDigit = base2 - 1;
           if (remainder[shift + b_l] !== divisorMostSignificantDigit) {
-            quotientDigit = Math.floor((remainder[shift + b_l] * base + remainder[shift + b_l - 1]) / divisorMostSignificantDigit);
+            quotientDigit = Math.floor((remainder[shift + b_l] * base2 + remainder[shift + b_l - 1]) / divisorMostSignificantDigit);
           }
           carry = 0;
           borrow = 0;
           l2 = divisor.length;
           for (i2 = 0; i2 < l2; i2++) {
             carry += quotientDigit * divisor[i2];
-            q = Math.floor(carry / base);
-            borrow += remainder[shift + i2] - (carry - q * base);
+            q = Math.floor(carry / base2);
+            borrow += remainder[shift + i2] - (carry - q * base2);
             carry = q;
             if (borrow < 0) {
-              remainder[shift + i2] = borrow + base;
+              remainder[shift + i2] = borrow + base2;
               borrow = -1;
             } else {
               remainder[shift + i2] = borrow;
@@ -88624,9 +88624,9 @@ var require_BigInteger = __commonJS({
             quotientDigit -= 1;
             carry = 0;
             for (i2 = 0; i2 < l2; i2++) {
-              carry += remainder[shift + i2] - base + divisor[i2];
+              carry += remainder[shift + i2] - base2 + divisor[i2];
               if (carry < 0) {
-                remainder[shift + i2] = carry + base;
+                remainder[shift + i2] = carry + base2;
                 carry = 0;
               } else {
                 remainder[shift + i2] = carry;
@@ -88641,7 +88641,7 @@ var require_BigInteger = __commonJS({
         return [arrayToSmall(result), arrayToSmall(remainder)];
       }
       function divMod2(a, b) {
-        var a_l = a.length, b_l = b.length, result = [], part = [], base = BASE, guess, xlen, highx, highy, check;
+        var a_l = a.length, b_l = b.length, result = [], part = [], base2 = BASE, guess, xlen, highx, highy, check;
         while (a_l) {
           part.unshift(a[--a_l]);
           trim(part);
@@ -88650,10 +88650,10 @@ var require_BigInteger = __commonJS({
             continue;
           }
           xlen = part.length;
-          highx = part[xlen - 1] * base + part[xlen - 2];
-          highy = b[b_l - 1] * base + b[b_l - 2];
+          highx = part[xlen - 1] * base2 + part[xlen - 2];
+          highy = b[b_l - 1] * base2 + b[b_l - 2];
           if (xlen > b_l) {
-            highx = (highx + 1) * base;
+            highx = (highx + 1) * base2;
           }
           guess = Math.ceil(highx / highy);
           do {
@@ -88668,10 +88668,10 @@ var require_BigInteger = __commonJS({
         return [arrayToSmall(result), arrayToSmall(part)];
       }
       function divModSmall(value, lambda) {
-        var length = value.length, quotient = createArray(length), base = BASE, i2, q, remainder, divisor;
+        var length = value.length, quotient = createArray(length), base2 = BASE, i2, q, remainder, divisor;
         remainder = 0;
         for (i2 = length - 1; i2 >= 0; --i2) {
-          divisor = remainder * base + value[i2];
+          divisor = remainder * base2 + value[i2];
           q = truncate(divisor / lambda);
           remainder = divisor - q * lambda;
           quotient[i2] = q | 0;
@@ -88803,16 +88803,16 @@ var require_BigInteger = __commonJS({
         exp = parseValue(exp);
         mod = parseValue(mod);
         if (mod.isZero()) throw new Error("Cannot take modPow with modulus 0");
-        var r = Integer[1], base = this.mod(mod);
+        var r = Integer[1], base2 = this.mod(mod);
         if (exp.isNegative()) {
           exp = exp.multiply(Integer[-1]);
-          base = base.modInv(mod);
+          base2 = base2.modInv(mod);
         }
         while (exp.isPositive()) {
-          if (base.isZero()) return Integer[0];
-          if (exp.isOdd()) r = r.multiply(base).mod(mod);
+          if (base2.isZero()) return Integer[0];
+          if (exp.isOdd()) r = r.multiply(base2).mod(mod);
           exp = exp.divide(2);
-          base = base.square().mod(mod);
+          base2 = base2.square().mod(mod);
         }
         return r;
       };
@@ -89168,12 +89168,12 @@ var require_BigInteger = __commonJS({
         var v = n.value, x = typeof v === "number" ? v | LOBMASK_I : typeof v === "bigint" ? v | BigInt(LOBMASK_I) : v[0] + v[1] * BASE | LOBMASK_BI;
         return x & -x;
       }
-      function integerLogarithm(value, base) {
-        if (base.compareTo(value) <= 0) {
-          var tmp = integerLogarithm(value, base.square(base));
+      function integerLogarithm(value, base2) {
+        if (base2.compareTo(value) <= 0) {
+          var tmp = integerLogarithm(value, base2.square(base2));
           var p = tmp.p;
           var e = tmp.e;
-          var t = p.multiply(base);
+          var t = p.multiply(base2);
           return t.compareTo(value) <= 0 ? { p: t, e: e * 2 + 1 } : { p, e: e * 2 };
         }
         return { p: bigInt(1), e: 0 };
@@ -89250,7 +89250,7 @@ var require_BigInteger = __commonJS({
         }
         return low.add(Integer.fromArray(result, BASE, false));
       }
-      var parseBase = function(text, base, alphabet, caseSensitive) {
+      var parseBase = function(text, base2, alphabet, caseSensitive) {
         alphabet = alphabet || DEFAULT_ALPHABET;
         text = String(text);
         if (!caseSensitive) {
@@ -89259,7 +89259,7 @@ var require_BigInteger = __commonJS({
         }
         var length = text.length;
         var i2;
-        var absBase = Math.abs(base);
+        var absBase = Math.abs(base2);
         var alphabetValues = {};
         for (i2 = 0; i2 < alphabet.length; i2++) {
           alphabetValues[alphabet[i2]] = i2;
@@ -89270,11 +89270,11 @@ var require_BigInteger = __commonJS({
           if (c in alphabetValues) {
             if (alphabetValues[c] >= absBase) {
               if (c === "1" && absBase === 1) continue;
-              throw new Error(c + " is not a valid digit in base " + base + ".");
+              throw new Error(c + " is not a valid digit in base " + base2 + ".");
             }
           }
         }
-        base = parseValue(base);
+        base2 = parseValue(base2);
         var digits2 = [];
         var isNegative = text[0] === "-";
         for (i2 = isNegative ? 1 : 0; i2 < text.length; i2++) {
@@ -89288,13 +89288,13 @@ var require_BigInteger = __commonJS({
             digits2.push(parseValue(text.slice(start + 1, i2)));
           } else throw new Error(c + " is not a valid character");
         }
-        return parseBaseFromArray(digits2, base, isNegative);
+        return parseBaseFromArray(digits2, base2, isNegative);
       };
-      function parseBaseFromArray(digits2, base, isNegative) {
+      function parseBaseFromArray(digits2, base2, isNegative) {
         var val = Integer[0], pow = Integer[1], i2;
         for (i2 = digits2.length - 1; i2 >= 0; i2--) {
           val = val.add(digits2[i2].times(pow));
-          pow = pow.times(base);
+          pow = pow.times(base2);
         }
         return isNegative ? val.negate() : val;
       }
@@ -89305,13 +89305,13 @@ var require_BigInteger = __commonJS({
         }
         return "<" + digit + ">";
       }
-      function toBase(n, base) {
-        base = bigInt(base);
-        if (base.isZero()) {
+      function toBase(n, base2) {
+        base2 = bigInt(base2);
+        if (base2.isZero()) {
           if (n.isZero()) return { value: [0], isNegative: false };
           throw new Error("Cannot convert nonzero numbers to base 0.");
         }
-        if (base.equals(-1)) {
+        if (base2.equals(-1)) {
           if (n.isZero()) return { value: [0], isNegative: false };
           if (n.isNegative())
             return {
@@ -89329,11 +89329,11 @@ var require_BigInteger = __commonJS({
           };
         }
         var neg = false;
-        if (n.isNegative() && base.isPositive()) {
+        if (n.isNegative() && base2.isPositive()) {
           neg = true;
           n = n.abs();
         }
-        if (base.isUnit()) {
+        if (base2.isUnit()) {
           if (n.isZero()) return { value: [0], isNegative: false };
           return {
             value: Array.apply(null, Array(n.toJSNumber())).map(Number.prototype.valueOf, 1),
@@ -89342,12 +89342,12 @@ var require_BigInteger = __commonJS({
         }
         var out = [];
         var left = n, divmod;
-        while (left.isNegative() || left.compareAbs(base) >= 0) {
-          divmod = left.divmod(base);
+        while (left.isNegative() || left.compareAbs(base2) >= 0) {
+          divmod = left.divmod(base2);
           left = divmod.quotient;
           var digit = divmod.remainder;
           if (digit.isNegative()) {
-            digit = base.minus(digit).abs();
+            digit = base2.minus(digit).abs();
             left = left.next();
           }
           out.push(digit.toJSNumber());
@@ -89355,8 +89355,8 @@ var require_BigInteger = __commonJS({
         out.push(left.toJSNumber());
         return { value: out.reverse(), isNegative: neg };
       }
-      function toBaseString(n, base, alphabet) {
-        var arr = toBase(n, base);
+      function toBaseString(n, base2, alphabet) {
+        var arr = toBase(n, base2);
         return (arr.isNegative ? "-" : "") + arr.value.map(function(x) {
           return stringify2(x, alphabet);
         }).join("");
@@ -89479,8 +89479,8 @@ var require_BigInteger = __commonJS({
         return x instanceof BigInteger || x instanceof SmallInteger || x instanceof NativeBigInt;
       };
       Integer.randBetween = randBetween;
-      Integer.fromArray = function(digits2, base, isNegative) {
-        return parseBaseFromArray(digits2.map(parseValue), parseValue(base || 10), isNegative);
+      Integer.fromArray = function(digits2, base2, isNegative) {
+        return parseBaseFromArray(digits2.map(parseValue), parseValue(base2 || 10), isNegative);
       };
       return Integer;
     })();
@@ -91068,12 +91068,12 @@ __export(serverless_exports, {
 module.exports = __toCommonJS(serverless_exports);
 
 // src/app.ts
-var import_express15 = __toESM(require_express2(), 1);
+var import_express16 = __toESM(require_express2(), 1);
 var import_cors = __toESM(require_lib3(), 1);
 var import_pino_http = __toESM(require_logger(), 1);
 
 // src/routes/index.ts
-var import_express14 = __toESM(require_express2(), 1);
+var import_express15 = __toESM(require_express2(), 1);
 
 // src/routes/health.ts
 var import_express = __toESM(require_express2(), 1);
@@ -95001,23 +95001,23 @@ var ZodEffects = class extends ZodType {
     }
     if (effect.type === "transform") {
       if (ctx.common.async === false) {
-        const base = this._def.schema._parseSync({
+        const base2 = this._def.schema._parseSync({
           data: ctx.data,
           path: ctx.path,
           parent: ctx
         });
-        if (!isValid(base))
+        if (!isValid(base2))
           return INVALID;
-        const result = effect.transform(base.value, checkCtx);
+        const result = effect.transform(base2.value, checkCtx);
         if (result instanceof Promise) {
           throw new Error(`Asynchronous transform encountered during synchronous parse operation. Use .parseAsync instead.`);
         }
         return { status: status.value, value: result };
       } else {
-        return this._def.schema._parseAsync({ data: ctx.data, path: ctx.path, parent: ctx }).then((base) => {
-          if (!isValid(base))
+        return this._def.schema._parseAsync({ data: ctx.data, path: ctx.path, parent: ctx }).then((base2) => {
+          if (!isValid(base2))
             return INVALID;
-          return Promise.resolve(effect.transform(base.value, checkCtx)).then((result) => ({
+          return Promise.resolve(effect.transform(base2.value, checkCtx)).then((result) => ({
             status: status.value,
             value: result
           }));
@@ -95595,20 +95595,20 @@ function customUnitPrice(productId, format, size) {
   return table[format || ""] ?? null;
 }
 function catalogUnitPrice(product, size) {
-  const base = Number(product.price) || 0;
+  const base2 = Number(product.price) || 0;
   if (!isPosterCategory(product.category)) {
     const sp = product.sizePrices && typeof product.sizePrices === "object" ? product.sizePrices : {};
     const positive = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null;
     if (normalizeCategory(product.category) === "wall-art") {
       const offered = wallArtSizesFor(product.tags);
-      const fallback = positive(sp.A4) ?? positive(sp.A3) ?? positive(sp.Small) ?? positive(base);
+      const fallback = positive(sp.A4) ?? positive(sp.A3) ?? positive(sp.Small) ?? positive(base2);
       if (offered.includes(size)) return positive(sp[size]) ?? fallback;
       if (size === "Standard") return positive(sp[offered[0]]) ?? fallback;
       if (WALL_ART_SIZES.includes(size)) return positive(sp[size]);
       return null;
     }
     if (WALL_ART_SIZES.includes(size)) return null;
-    return base > 0 ? base : null;
+    return base2 > 0 ? base2 : null;
   }
   if (!POSTER_SIZES.includes(size)) return null;
   const posterOffered = readTagList(product.tags, "avail-size:", POSTER_SIZES);
@@ -95628,10 +95628,10 @@ function catalogUnitPrice(product, size) {
     }
   }
   if (explicit[size]) return explicit[size];
-  if (base <= 0) return null;
-  if (size === "A5") return base;
-  if (size === "A4") return Math.round(base * 1.5);
-  if (size === "A3") return Math.round(base * 2.2);
+  if (base2 <= 0) return null;
+  if (size === "A5") return base2;
+  if (size === "A4") return Math.round(base2 * 1.5);
+  if (size === "A3") return Math.round(base2 * 2.2);
   return null;
 }
 var PricingError = class extends Error {
@@ -97160,8 +97160,8 @@ function parseDocumentUpload(dataUrl, fileName) {
   if (data.length > MAX_DOCUMENT_BYTES) return { error: "Each file must be under 2.5MB. Please upload a smaller scan or photo." };
   if (!check(data)) return { error: "That file does not look like a valid PDF or image." };
   const ext = mimeType === "application/pdf" ? "pdf" : mimeType.split("/")[1].replace("jpeg", "jpg");
-  const base = String(fileName || "document").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[^\w .-]+/g, "").trim().slice(0, 80) || "document";
-  return { mimeType, data, fileName: `${base}.${ext}` };
+  const base2 = String(fileName || "document").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[^\w .-]+/g, "").trim().slice(0, 80) || "document";
+  return { mimeType, data, fileName: `${base2}.${ext}` };
 }
 var serializeDocument = (d) => ({
   id: d.id,
@@ -97298,8 +97298,8 @@ async function loadSeller(req, res, opts = {}) {
   }
   return seller;
 }
-async function uniqueStoreSlug(base) {
-  const root = slugify(base) || "store";
+async function uniqueStoreSlug(base2) {
+  const root = slugify(base2) || "store";
   for (let i = 0; i < 5; i++) {
     const candidate = i === 0 ? root : `${root}-${import_node_crypto6.default.randomBytes(2).toString("hex")}`;
     const taken = await prisma.seller.findUnique({ where: { storeSlug: candidate }, select: { id: true } });
@@ -99062,8 +99062,8 @@ async function buildWorkbook({ rows, vendors, q, storeState }) {
     const rr = supply === "Inter-State" ? n : 0;
     const s = r2(m + n);
     const commRate = row.commissionRate ?? vend?.commission ?? S.commission;
-    const base = q.commissionBasis === "invoice" ? s : m;
-    const t = r2(base * commRate);
+    const base2 = q.commissionBasis === "invoice" ? s : m;
+    const t = r2(base2 * commRate);
     const u = r2(t * S.gstOnCommission);
     const own = row.vendor === OWN;
     const vv = !supply || own ? 0 : supply === "Intra-State" ? r2(m * S.tcs / 2) : 0;
@@ -99369,25 +99369,372 @@ router13.get("/seller/reports/sales", requireSellerAuth, async (req, res) => {
 });
 var reports_default = router13;
 
-// src/routes/index.ts
+// src/routes/seo.ts
+var import_express14 = __toESM(require_express2(), 1);
 var router14 = (0, import_express14.Router)();
-router14.use(health_default);
-router14.use(orders_default);
-router14.use(addresses_default);
-router14.use(coupons_default);
-router14.use(newsletter_default);
-router14.use(products_default);
-router14.use(admin_default);
-router14.use(admin_sellers_default);
-router14.use(seller_default);
-router14.use(hero_slides_default);
-router14.use(product_details_default);
-router14.use(partner_default);
-router14.use(reports_default);
-var routes_default = router14;
+var SITE = (process.env.PUBLIC_SITE_URL || "https://dungeons.in").replace(/\/+$/, "");
+var BRAND2 = "DUNGEONS";
+var DEFAULT_IMAGE = "https://res.cloudinary.com/pyjyrmry/image/upload/f_auto,q_80,w_1200,c_limit/v1793352224/dungeons_hero_assets/hero_slide_1.jpg";
+var PUBLIC_LISTING_FILTER2 = {
+  isActive: true,
+  approvalStatus: "APPROVED",
+  OR: [{ sellerId: null }, { seller: { status: "APPROVED" } }]
+};
+var CATEGORY_NAMES = {
+  "marvel-dc": "Marvel & DC",
+  anime: "Anime",
+  "movies-web-series": "Movies & Web Series",
+  "music-artists": "Music Artists",
+  "video-games": "Video Games",
+  sports: "Sports",
+  landscapes: "Landscapes",
+  diva: "Diva",
+  automative: "Automotive",
+  motivational: "Motivational",
+  devotional: "Devotional",
+  mirrors: "Mirrors",
+  "wall-art": "Wall Art",
+  "wall-mounts": "Wall Mounts",
+  "bean-bags": "Bean Bags",
+  flags: "Flags",
+  couches: "Couches",
+  "tables-chairs": "Tables & Chairs",
+  curtains: "Curtains",
+  "rugs-carpets": "Rugs & Carpets"
+};
+var categoryName = (slug) => CATEGORY_NAMES[slug] || slug.split("-").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+var isPosterSlug = (slug) => POSTER_CATEGORY_SLUGS.includes(slug);
+var xml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+var clip = (text, max) => {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, "")}\u2026`;
+};
+var inr = (n) => `\u20B9${Math.round(n).toLocaleString("en-IN")}`;
+var cloudinary = (url, width = 1200) => {
+  if (!url) return DEFAULT_IMAGE;
+  if (!url.includes("res.cloudinary.com") || url.includes("/upload/f_auto")) return url;
+  return url.replace("/image/upload/", `/image/upload/f_auto,q_80,w_${width},c_limit/`);
+};
+var INDEX = "index, follow, max-image-preview:large";
+var NOINDEX = "noindex, follow";
+function base(path, title2, description, keywords, extra = {}) {
+  return {
+    title: title2,
+    description: clip(description, 160),
+    keywords: Array.from(new Set(keywords.map((k) => k.toLowerCase()))).join(", "),
+    canonical: `${SITE}${path === "/" ? "/" : path}`,
+    image: DEFAULT_IMAGE,
+    type: "website",
+    robots: INDEX,
+    jsonLd: [],
+    ...extra
+  };
+}
+function breadcrumb(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: `${SITE}${it.path}` }))
+  };
+}
+var COMMON_KEYWORDS = ["dungeons", "dungeons.in", "wall decor india", "online shopping india"];
+var PRIVATE_PREFIXES = ["/admin", "/seller", "/sell", "/checkout", "/bag", "/cart", "/account", "/addresses", "/wishlist", "/search"];
+var STATIC_PAGES = {
+  "/": {
+    title: "DUNGEONS | Buy Posters, Wall Art & Home Decor Online in India",
+    description: "Shop premium wall posters from \u20B979, framed wall art, custom photo posters, bean bags, flags and home decor at DUNGEONS. Anime, Marvel, movies, sports and more, delivered across India.",
+    keywords: ["posters online india", "wall posters", "buy posters online", "anime posters", "marvel posters", "wall art", "framed wall art", "custom posters", "home decor online", "room decor", "bean bags", "aesthetic posters"]
+  },
+  "/custom": {
+    title: "Custom Posters & Photo Prints Online | Design Your Own | DUNGEONS",
+    description: "Turn your photos and artwork into custom posters, framed wall art and printed flags. Upload your image, pick a size and get it delivered across India.",
+    keywords: ["custom posters", "photo posters", "custom wall art", "personalised posters india", "print my photo", "custom framed print"]
+  },
+  "/partner": {
+    title: "Sell on DUNGEONS | Become a Seller & Grow Your Home Decor Business",
+    description: "Partner with DUNGEONS to sell posters, wall art and home decor to shoppers across India. Simple onboarding, your own store page and seller dashboard.",
+    keywords: ["sell on dungeons", "become a seller", "sell home decor online", "sell wall art online india", "seller partnership"]
+  },
+  "/best-sellers": {
+    title: "Best Selling Posters Online in India | DUNGEONS",
+    description: "Shop the most popular wall posters at DUNGEONS: anime, Marvel & DC, movies, sports and more. Premium matte prints from \u20B979, delivered across India.",
+    keywords: ["best selling posters", "popular posters", "trending posters india", "wall posters online"]
+  },
+  "/faqs": { title: "FAQs | DUNGEONS", description: "Answers about orders, shipping, sizes, custom prints, payments and replacements at DUNGEONS.", keywords: ["dungeons faq", "poster shipping india", "poster sizes"] },
+  "/terms": { title: "Terms & Conditions | DUNGEONS", description: "Terms and conditions for shopping on DUNGEONS (dungeons.in).", keywords: ["dungeons terms"] },
+  "/returns": { title: "Return & Replacement Policy | DUNGEONS", description: "How returns and replacements work for orders placed on DUNGEONS.", keywords: ["dungeons return policy", "replacement policy"] },
+  "/refund-policy": { title: "Refund Policy | DUNGEONS", description: "Refund policy for orders placed on DUNGEONS.", keywords: ["dungeons refund policy"] },
+  "/shipping-policy": { title: "Shipping Policy | DUNGEONS", description: "Dispatch times, delivery timelines and shipping coverage for DUNGEONS orders across India.", keywords: ["dungeons shipping policy", "poster delivery india"] },
+  "/privacy": { title: "Privacy Policy | DUNGEONS", description: "How DUNGEONS collects, uses and protects your personal information.", keywords: ["dungeons privacy policy"] }
+};
+var ALIASES = {
+  "/faq": "/faqs",
+  "/terms-and-conditions": "/terms",
+  "/return-policy": "/returns",
+  "/privacy-policy": "/privacy",
+  "/partner-with-us": "/partner",
+  "/collections": "/collections/posters",
+  "/categories": "/collections/posters",
+  "/category": "/collections/posters"
+};
+async function buildPageMeta(rawPath) {
+  let path = (rawPath.split("?")[0] || "/").replace(/\/+$/, "") || "/";
+  path = path.toLowerCase();
+  path = ALIASES[path] || path.replace(/^\/(categories|category)\//, "/collections/");
+  if (PRIVATE_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
+    return base(path, `${BRAND2}`, STATIC_PAGES["/"].description, COMMON_KEYWORDS, { robots: NOINDEX });
+  }
+  const fixed = STATIC_PAGES[path];
+  if (fixed) {
+    const meta = base(path, fixed.title, fixed.description, [...fixed.keywords, ...COMMON_KEYWORDS]);
+    if (path !== "/") meta.jsonLd.push(breadcrumb([{ name: "Home", path: "/" }, { name: fixed.title.split(" | ")[0], path }]));
+    return meta;
+  }
+  const col = /^\/collections\/([a-z0-9-]+)$/.exec(path);
+  if (col) {
+    const slug = col[1];
+    const where = { AND: [PUBLIC_LISTING_FILTER2] };
+    let title2;
+    let description;
+    let keywords;
+    let name;
+    if (slug === "posters" || slug === "all") {
+      name = "All Posters";
+      title2 = "Buy Wall Posters Online in India | Anime, Marvel, Movies & More | DUNGEONS";
+      description = "Explore 900+ premium matte wall posters at DUNGEONS: anime, Marvel & DC, movies & web series, music, gaming, sports, cars and motivational. A5, A4 and A3 sizes from \u20B979.";
+      keywords = ["wall posters", "posters online india", "room posters", "aesthetic posters", "A3 posters", "A4 posters", "poster shop"];
+      where.AND.push({ category: { in: POSTER_CATEGORY_SLUGS } });
+    } else if (slug === "wall-art") {
+      name = "Wall Art";
+      title2 = "Wall Art & Framed Canvas Prints Online in India | DUNGEONS";
+      description = "Shop framed wall art for your home: aesthetic, nature & wildlife, pop art, cars and wall cards. Ready to hang, with frame colour options, delivered across India.";
+      keywords = ["wall art", "framed wall art", "canvas wall art india", "wall frames", "home wall decor", "living room wall art"];
+      where.AND.push({ category: "wall-art" });
+    } else if (isPosterSlug(slug)) {
+      name = `${categoryName(slug)} Posters`;
+      title2 = `${categoryName(slug)} Posters Online in India | DUNGEONS`;
+      description = `Buy ${categoryName(slug)} wall posters online at DUNGEONS. Premium matte prints in A5, A4 and A3 from \u20B979, perfect for bedrooms, studios and gaming rooms. Delivered across India.`;
+      keywords = [`${categoryName(slug)} posters`, `${categoryName(slug)} wall posters`, `${categoryName(slug)} posters india`, "wall posters online"];
+      where.AND.push({ category: slug });
+    } else if (NON_POSTER_CATEGORY_SLUGS.includes(slug)) {
+      name = categoryName(slug);
+      title2 = `Buy ${categoryName(slug)} Online in India | DUNGEONS`;
+      description = `Shop ${categoryName(slug).toLowerCase()} online at DUNGEONS. Stylish home decor for your room, delivered across India.`;
+      keywords = [`${categoryName(slug)} online`, `buy ${categoryName(slug)} india`, `${categoryName(slug)} for room`, "home decor online"];
+      where.AND.push({ category: slug });
+    } else {
+      return base(path, `Page not found | ${BRAND2}`, STATIC_PAGES["/"].description, COMMON_KEYWORDS, { robots: NOINDEX });
+    }
+    const items = await prisma.product.findMany({ where, orderBy: [{ isBestSeller: "desc" }, { createdAt: "desc" }], take: 20, select: { slug: true, title: true, images: true } });
+    const meta = base(path, title2, description, [...keywords, ...COMMON_KEYWORDS], { image: cloudinary(items[0]?.images?.[0]) });
+    meta.jsonLd.push(
+      breadcrumb([{ name: "Home", path: "/" }, { name, path }]),
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name,
+        description: meta.description,
+        url: meta.canonical,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: items.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/products/${p.slug}`, name: p.title }))
+        }
+      }
+    );
+    return meta;
+  }
+  const prod = /^\/products\/([^/]+)$/.exec(path);
+  if (prod) {
+    const slug = decodeURIComponent(prod[1]);
+    const p = await prisma.product.findFirst({
+      where: { AND: [PUBLIC_LISTING_FILTER2, { slug }] },
+      include: { seller: { select: { businessName: true, storeSlug: true } } }
+    });
+    if (!p) return base(path, `Product not found | ${BRAND2}`, STATIC_PAGES["/"].description, COMMON_KEYWORDS, { robots: NOINDEX });
+    const cat = categoryName(p.category);
+    const poster = isPosterSlug(p.category);
+    const kind = poster ? `${cat} Poster` : p.category === "wall-art" ? "Wall Art" : cat;
+    const cleanTitle = p.title.replace(/\s+/g, " ").trim();
+    const ownText = (p.description || "").replace(/\s+/g, " ").trim();
+    const description = ownText.length >= 60 && ownText.toLowerCase() !== cleanTitle.toLowerCase() ? ownText : poster ? `Buy ${cleanTitle} poster online at DUNGEONS. Premium matte ${cat.toLowerCase()} wall poster in A5, A4 and A3, from ${inr(p.price)}. Delivered across India.` : `Buy ${cleanTitle} online at DUNGEONS for ${inr(p.price)}. ${kind} for your home, delivered across India.`;
+    const images = (p.images || []).slice(0, 6).map((u) => cloudinary(u));
+    const canonical = `${SITE}/products/${encodeURIComponent(p.slug)}`;
+    const brand = p.seller?.businessName || BRAND2;
+    const meta = base(path, `${clip(cleanTitle, 60)} | ${kind} | ${BRAND2}`, description, [cleanTitle, `${cleanTitle} poster`, `${cat} posters`, kind, "buy online india", ...COMMON_KEYWORDS], {
+      canonical,
+      image: images[0] || DEFAULT_IMAGE,
+      type: "product"
+    });
+    meta.jsonLd.push(
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: cleanTitle,
+        description: clip(description, 500),
+        image: images.length ? images : [DEFAULT_IMAGE],
+        sku: p.id,
+        category: kind,
+        brand: { "@type": "Brand", name: brand },
+        offers: {
+          "@type": "Offer",
+          url: canonical,
+          priceCurrency: "INR",
+          price: Number(p.price.toFixed(2)),
+          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          itemCondition: "https://schema.org/NewCondition",
+          seller: { "@type": "Organization", name: brand }
+        }
+      },
+      breadcrumb([
+        { name: "Home", path: "/" },
+        poster ? { name: `${cat} Posters`, path: `/collections/${p.category}` } : { name: cat, path: `/collections/${p.category}` },
+        { name: cleanTitle, path: `/products/${encodeURIComponent(p.slug)}` }
+      ])
+    );
+    return meta;
+  }
+  const store = /^\/store\/([a-z0-9-]+)$/.exec(path);
+  if (store) {
+    const seller = await prisma.seller.findFirst({ where: { storeSlug: store[1], status: "APPROVED" }, select: { id: true, businessName: true, description: true, city: true, state: true } });
+    if (!seller) return base(path, `Store not found | ${BRAND2}`, STATIC_PAGES["/"].description, COMMON_KEYWORDS, { robots: NOINDEX });
+    const where = [seller.city, seller.state].filter(Boolean).join(", ");
+    const meta = base(
+      path,
+      `${seller.businessName}${where ? ` \u2013 ${where}` : ""} | Shop on ${BRAND2}`,
+      seller.description || `Shop products from ${seller.businessName}${where ? ` in ${where}` : ""} on DUNGEONS. Delivered across India.`,
+      [seller.businessName, `${seller.businessName} online`, ...COMMON_KEYWORDS]
+    );
+    meta.jsonLd.push(breadcrumb([{ name: "Home", path: "/" }, { name: seller.businessName, path }]));
+    return meta;
+  }
+  return base(path, `Page not found | ${BRAND2}`, STATIC_PAGES["/"].description, COMMON_KEYWORDS, { robots: NOINDEX });
+}
+router14.get("/seo/page", async (req, res) => {
+  const path = typeof req.query.path === "string" ? req.query.path.slice(0, 500) : "/";
+  try {
+    const meta = await buildPageMeta(path.startsWith("/") ? path : `/${path}`);
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=600, stale-while-revalidate=3600");
+    return res.json({ success: true, meta });
+  } catch (error) {
+    logger.warn({ err: error, path }, "seo page meta failed");
+    return res.status(500).json({ success: false, error: "Could not build page info" });
+  }
+});
+router14.get("/sitemap.xml", async (_req, res) => {
+  try {
+    const [products, sellers, categories] = await Promise.all([
+      prisma.product.findMany({ where: PUBLIC_LISTING_FILTER2, select: { slug: true, updatedAt: true, images: true, title: true }, orderBy: { updatedAt: "desc" }, take: 45e3 }),
+      prisma.seller.findMany({ where: { status: "APPROVED", products: { some: PUBLIC_LISTING_FILTER2 } }, select: { storeSlug: true, updatedAt: true } }),
+      prisma.product.groupBy({ by: ["category"], where: PUBLIC_LISTING_FILTER2, _max: { updatedAt: true } })
+    ]);
+    const latest = products[0]?.updatedAt || /* @__PURE__ */ new Date();
+    const day = (d) => d.toISOString().slice(0, 10);
+    const urls = [];
+    const add = (path, lastmod, priority, changefreq, image) => {
+      urls.push(
+        `  <url><loc>${xml(SITE + path)}</loc><lastmod>${day(lastmod)}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority>${image ? `<image:image><image:loc>${xml(image.url)}</image:loc><image:title>${xml(image.title)}</image:title></image:image>` : ""}</url>`
+      );
+    };
+    add("/", latest, "1.0", "daily");
+    add("/collections/posters", latest, "0.9", "daily");
+    add("/best-sellers", latest, "0.8", "daily");
+    add("/custom", latest, "0.8", "weekly");
+    for (const c of categories) {
+      if (c.category && (isPosterSlug(c.category) || NON_POSTER_CATEGORY_SLUGS.includes(c.category))) {
+        add(`/collections/${c.category}`, c._max.updatedAt || latest, "0.8", "daily");
+      }
+    }
+    add("/partner", latest, "0.5", "monthly");
+    for (const p of ["/faqs", "/shipping-policy", "/returns", "/refund-policy", "/terms", "/privacy"]) add(p, latest, "0.3", "yearly");
+    for (const s of sellers) add(`/store/${s.storeSlug}`, s.updatedAt, "0.5", "weekly");
+    for (const p of products) {
+      add(`/products/${encodeURIComponent(p.slug)}`, p.updatedAt, "0.7", "weekly", p.images?.[0] ? { url: cloudinary(p.images[0]), title: p.title } : void 0);
+    }
+    const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urls.join("\n")}
+</urlset>
+`;
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
+    return res.send(body);
+  } catch (error) {
+    logger.error({ err: error }, "sitemap failed");
+    return res.status(500).type("text/plain").send("Sitemap temporarily unavailable");
+  }
+});
+router14.get("/merchant-feed.xml", async (_req, res) => {
+  try {
+    const products = await prisma.product.findMany({
+      where: PUBLIC_LISTING_FILTER2,
+      include: { seller: { select: { businessName: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 2e4
+    });
+    const items = products.filter((p) => p.images?.[0] && p.price > 0).map((p) => {
+      const cat = categoryName(p.category);
+      const poster = isPosterSlug(p.category);
+      const title2 = clip(p.title, 150);
+      const ownText = (p.description || "").trim();
+      const desc = ownText.length >= 30 ? ownText : poster ? `${title2} premium matte wall poster. Available in A5, A4 and A3 sizes.` : `${title2}. ${cat} from DUNGEONS.`;
+      const googleCat = poster || p.category === "wall-art" ? "Home &amp; Garden &gt; Decor &gt; Artwork &gt; Posters, Prints, &amp; Visual Artwork" : "Home &amp; Garden &gt; Decor";
+      const extra = (p.images || []).slice(1, 6).map((u) => `      <g:additional_image_link>${xml(cloudinary(u))}</g:additional_image_link>`).join("\n");
+      return `    <item>
+      <g:id>${xml(p.id)}</g:id>
+      <g:title>${xml(title2)}</g:title>
+      <g:description>${xml(clip(desc, 4900))}</g:description>
+      <g:link>${xml(`${SITE}/products/${encodeURIComponent(p.slug)}`)}</g:link>
+      <g:image_link>${xml(cloudinary(p.images[0]))}</g:image_link>
+${extra}
+      <g:availability>${p.stock > 0 ? "in_stock" : "out_of_stock"}</g:availability>
+      <g:price>${p.price.toFixed(2)} INR</g:price>
+      <g:brand>${xml(p.seller?.businessName || BRAND2)}</g:brand>
+      <g:condition>new</g:condition>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:google_product_category>${googleCat}</g:google_product_category>
+      <g:product_type>${xml(poster ? `Posters > ${cat}` : cat)}</g:product_type>
+    </item>`;
+    });
+    const body = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>DUNGEONS</title>
+    <link>${SITE}</link>
+    <description>Posters, wall art and home decor from DUNGEONS</description>
+${items.join("\n")}
+  </channel>
+</rss>
+`;
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
+    return res.send(body);
+  } catch (error) {
+    logger.error({ err: error }, "merchant feed failed");
+    return res.status(500).type("text/plain").send("Feed temporarily unavailable");
+  }
+});
+var seo_default = router14;
+
+// src/routes/index.ts
+var router15 = (0, import_express15.Router)();
+router15.use(health_default);
+router15.use(orders_default);
+router15.use(addresses_default);
+router15.use(coupons_default);
+router15.use(newsletter_default);
+router15.use(products_default);
+router15.use(admin_default);
+router15.use(admin_sellers_default);
+router15.use(seller_default);
+router15.use(hero_slides_default);
+router15.use(product_details_default);
+router15.use(partner_default);
+router15.use(reports_default);
+router15.use(seo_default);
+var routes_default = router15;
 
 // src/app.ts
-var app = (0, import_express15.default)();
+var app = (0, import_express16.default)();
 app.set("trust proxy", 1);
 app.use(securityHeadersMiddleware);
 app.use(
@@ -99421,8 +99768,8 @@ app.use(
     // 24 hours preflight cache
   })
 );
-app.use(import_express15.default.json({ limit: "25mb" }));
-app.use(import_express15.default.urlencoded({ extended: true, limit: "25mb" }));
+app.use(import_express16.default.json({ limit: "25mb" }));
+app.use(import_express16.default.urlencoded({ extended: true, limit: "25mb" }));
 app.use(sanitizeInputs);
 app.use("/api", rateLimiter({ windowMs: 60 * 1e3, maxRequests: 120 }));
 app.use((req, _res, next) => {

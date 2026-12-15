@@ -2,11 +2,11 @@
   "$schema": "https://agenticresourcediscovery.org/schemas/v1/ai-catalog.json",
   "name": "DUNGEONS Poster Store",
   "description": "Premium archival matte posters, custom photobooth strips, anime wall art, and sports prints.",
-  "url": "https://dungeons.store",
+  "url": "https://dungeons.in",
   "version": "1.0.0",
   "provider": {
     "name": "DUNGEONS",
-    "url": "https://dungeons.store"
+    "url": "https://dungeons.in"
   },
   "capabilities": [
     {
